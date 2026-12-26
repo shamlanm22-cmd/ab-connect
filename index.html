@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=2.2" />
+  <link rel="manifest" href="./manifest.json?v=2.3" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -195,7 +195,17 @@
     }
     .msg:not(.mine) { border-bottom-left-radius: 6px; }
     .msg-meta { font-size: 0.7rem; color: var(--gold-bright); margin-bottom: 3px; }
-    .msg-receipt { font-size: 0.68rem; opacity: 0.85; margin-top: 4px; text-align: right; color: #dbeafe; }
+
+    /* Read Receipts: Sent (White) -> Seen (Green) */
+    .msg-receipt {
+      font-size: 0.7rem; font-weight: 700; margin-top: 4px;
+      text-align: right; letter-spacing: 0.2px;
+    }
+    .msg-receipt.sent { color: #f8fafc; opacity: 0.9; }
+    .msg-receipt.seen {
+      color: #22c55e;
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
+    }
 
     .composer {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
@@ -215,7 +225,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Ring Alert • Read Receipts • 3D Gold UI</div>
+        <div class="subtitle">Ring Alert • Green Seen Receipts • 3D Gold UI</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -247,7 +257,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v2.2 • Mob No: 6000085522</div>
+        <div class="footer-note">Build v2.3 • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -403,6 +413,7 @@
     let latestCallData = null, remoteIceQueue = [];
     let isMuted = false, speakerBoost = false, callBusy = false, activeCallId = null, callSeconds = 0;
     let scrollRaf = null;
+    const markedSeenIds = new Set();
 
     function playRingTone() {
       try {
@@ -457,6 +468,7 @@
       [unsubMsgs, unsubCall, unsubRemoteIce, unsubPresence].forEach((fn) => { if (fn) fn(); });
       unsubMsgs = unsubCall = unsubRemoteIce = unsubPresence = null;
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      markedSeenIds.clear();
     }
 
     function startPresence(email) {
@@ -565,6 +577,23 @@
       scrollRaf = requestAnimationFrame(() => { messagesEl.scrollTop = messagesEl.scrollHeight; scrollRaf = null; });
     }
 
+    function markVisibleIncomingSeen(myEmail) {
+      if (!auth.currentUser || document.hidden || !chatScreen.classList.contains("active")) return;
+      messagesEl.querySelectorAll(".msg[data-msg-id][data-incoming='1']").forEach((el) => {
+        const msgId = el.getAttribute("data-msg-id");
+        if (!msgId || markedSeenIds.has(msgId)) return;
+        markedSeenIds.add(msgId);
+        updateDoc(doc(db, "rooms", ROOM_ID, "messages", msgId), {
+          readAt: Date.now(),
+          readBy: myEmail
+        }).catch(() => { markedSeenIds.delete(msgId); });
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && auth.currentUser) markVisibleIncomingSeen(auth.currentUser.email);
+    });
+
     function subscribeMessages(myEmail) {
       if (unsubMsgs) unsubMsgs();
       const q = query(collection(db, "rooms", ROOM_ID, "messages"), orderBy("createdAt", "asc"), limit(100));
@@ -572,12 +601,12 @@
         const frag = document.createDocumentFragment();
         snap.forEach((d) => {
           const m = d.data();
-          if (m.sender && m.sender !== myEmail && !m.readAt) {
-            updateDoc(doc(db, "rooms", ROOM_ID, "messages", d.id), { readAt: Date.now() }).catch(() => {});
-          }
-
+          const isMine = m.sender === myEmail;
           const div = document.createElement("div");
-          div.className = "msg" + (m.sender === myEmail ? " mine" : "");
+          div.className = "msg" + (isMine ? " mine" : "");
+          div.setAttribute("data-msg-id", d.id);
+          if (!isMine && !m.readAt) div.setAttribute("data-incoming", "1");
+
           const meta = document.createElement("div");
           meta.className = "msg-meta";
           meta.textContent = m.sender || "";
@@ -592,16 +621,18 @@
             div.appendChild(link);
           }
 
-          if (m.sender === myEmail) {
+          if (isMine) {
             const receipt = document.createElement("div");
-            receipt.className = "msg-receipt";
-            receipt.textContent = m.readAt ? "✓✓ Seen" : "✓ Sent";
+            const isSeen = Boolean(m.readAt);
+            receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
+            receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
             div.appendChild(receipt);
           }
           frag.appendChild(div);
         });
         messagesEl.replaceChildren(frag);
         scheduleScrollBottom();
+        markVisibleIncomingSeen(myEmail);
       }, (err) => { messagesEl.innerHTML = `<div class="msg">Firestore error: ${err.message}</div>`; });
     }
 
@@ -613,7 +644,7 @@
       msgInput.value = "";
       try {
         await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-          sender: user.email, text, createdAt: serverTimestamp(), readAt: null
+          sender: user.email, text, createdAt: serverTimestamp(), readAt: null, readBy: null
         });
       } catch (err) { userSub.textContent = "Send failed: " + err.message; }
     });
@@ -628,7 +659,7 @@
       reader.onload = async () => {
         try {
           await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-            sender: user.email, fileName: file.name, fileData: reader.result, createdAt: serverTimestamp(), readAt: null
+            sender: user.email, fileName: file.name, fileData: reader.result, createdAt: serverTimestamp(), readAt: null, readBy: null
           });
         } catch (err) { userSub.textContent = "File upload failed: " + err.message; }
         finally { fileInput.value = ""; }
