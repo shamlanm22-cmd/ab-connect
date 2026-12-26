@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=2.5" />
+  <link rel="manifest" href="./manifest.json?v=2.7" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -118,20 +118,21 @@
     .footer-note { margin-top: 14px; text-align: center; font-size: 0.75rem; color: var(--muted); }
 
     .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 11px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
     }
     .peer-info { min-width: 0; }
-    .peer-name { font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .peer-sub { display: flex; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--muted); }
+    .peer-name { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-sub { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--muted); }
     .presence-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; display: inline-block; }
     .presence-dot.online { background: var(--ok); }
-    .top-btns { display: flex; gap: 5px; }
+    .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .pill-btn {
       border: 1px solid var(--border); background: var(--surface-2); color: #fff;
-      border-radius: 999px; padding: 7px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+      border-radius: 999px; padding: 6px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
     }
     .pill-call { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; }
+    .pill-video { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: transparent; }
     .pill-end { background: linear-gradient(135deg, #ef4444, #dc2626); border-color: transparent; }
 
     .theme-bar {
@@ -155,22 +156,41 @@
     .incoming-actions { display: flex; gap: 6px; }
 
     #callDock {
-      display: none; margin: 10px 12px 0; padding: 13px 15px; border-radius: 22px;
+      display: none; margin: 10px 12px 0; padding: 12px 14px; border-radius: 22px;
       background: linear-gradient(135deg, var(--surface-2), var(--surface));
-      border: 1px solid rgba(16, 185, 129, 0.45);
+      border: 1.5px solid var(--gold-border);
     }
     .call-row { display: flex; align-items: center; justify-content: space-between; }
     .call-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
     .call-title { font-weight: 700; font-size: 0.88rem; }
     .call-timer { font-variant-numeric: tabular-nums; font-size: 0.85rem; color: #a7f3d0; font-weight: 700; }
     .call-stats { font-size: 0.7rem; color: var(--muted); margin-top: 6px; }
-    .dial-controls { display: flex; justify-content: center; gap: 18px; margin-top: 12px; }
+
+    .video-stage {
+      display: none; position: relative; margin-top: 10px;
+      border-radius: 18px; overflow: hidden; background: #020617;
+      border: 1.5px solid var(--gold-border); aspect-ratio: 4 / 3;
+    }
+    .video-stage.active { display: block; }
+    #remoteVideo { width: 100%; height: 100%; object-fit: cover; display: block; background: #020617; }
+    #localVideo {
+      position: absolute; right: 10px; bottom: 10px;
+      width: 92px; height: 122px; object-fit: cover;
+      border-radius: 14px; border: 1.5px solid var(--gold-bright);
+      background: #0f172a; transform: scaleX(-1);
+    }
+    #localVideo.no-mirror { transform: none; }
+
+    .dial-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
     .dial-btn {
-      width: 56px; height: 56px; border-radius: 50%; border: 0; color: #fff;
-      font-weight: 700; font-size: 0.75rem; cursor: pointer;
+      min-width: 56px; height: 48px; padding: 0 12px; border-radius: 999px; border: 0; color: #fff;
+      font-weight: 700; font-size: 0.74rem; cursor: pointer;
     }
     .dial-mute { background: #334155; }
     .dial-mute.active { background: #d97706; }
+    .dial-cam { background: #1d4ed8; }
+    .dial-cam.off { background: #475569; }
+    .dial-flip { background: #0f766e; }
     .dial-spk { background: #1e3a8a; }
     .dial-end { background: linear-gradient(135deg, #ef4444, #dc2626); }
 
@@ -202,7 +222,6 @@
     }
     .msg.mine .msg-meta { color: var(--gold-bright); }
 
-    /* Read Receipts: Sent (White) -> Seen (Green) */
     .msg-receipt {
       font-size: 11.5px; line-height: 1.2; font-weight: 700;
       margin-top: 5px; text-align: right; letter-spacing: 0.2px;
@@ -228,7 +247,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Navy &amp; Slate Bubbles • Green Seen • 3D Gold UI</div>
+        <div class="subtitle">Voice + Video Call • Deep Navy UI • Green Seen</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -260,7 +279,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v2.5 • Mob No: 6000085522</div>
+        <div class="footer-note">Build v2.7 • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -275,6 +294,7 @@
         </div>
         <div class="top-btns">
           <button id="voiceBtn" class="pill-btn pill-call" type="button">Call</button>
+          <button id="videoBtn" class="pill-btn pill-video" type="button">Video</button>
           <button id="resetCallBtn" class="pill-btn" type="button">Reset</button>
           <button id="signOutBtn" class="pill-btn" type="button">Exit</button>
         </div>
@@ -292,7 +312,7 @@
 
       <div id="incomingBox">
         <div>
-          <div style="font-weight:700;font-size:0.88rem;">Incoming Voice Call</div>
+          <div id="incomingTitle" style="font-weight:700;font-size:0.88rem;">Incoming Call</div>
           <div id="incomingText" style="font-size:0.76rem;opacity:0.92;">Connecting...</div>
         </div>
         <div class="incoming-actions">
@@ -309,9 +329,15 @@
           </div>
           <span class="call-timer" id="callTimer">00:00</span>
         </div>
+        <div id="videoStage" class="video-stage">
+          <video id="remoteVideo" autoplay playsinline></video>
+          <video id="localVideo" autoplay playsinline muted></video>
+        </div>
         <div class="call-stats" id="callStats">ICE: waiting</div>
         <div class="dial-controls">
           <button id="muteBtn" class="dial-btn dial-mute" type="button">Mute</button>
+          <button id="camBtn" class="dial-btn dial-cam" type="button">Cam OFF</button>
+          <button id="flipBtn" class="dial-btn dial-flip" type="button">Flip</button>
           <button id="spkBtn" class="dial-btn dial-spk" type="button">Speaker</button>
           <button id="hangupBtn" class="dial-btn dial-end" type="button">End</button>
         </div>
@@ -397,7 +423,10 @@
     const attachBtn = document.getElementById("attachBtn");
     const signOutBtn = document.getElementById("signOutBtn");
     const voiceBtn = document.getElementById("voiceBtn");
+    const videoBtn = document.getElementById("videoBtn");
     const muteBtn = document.getElementById("muteBtn");
+    const camBtn = document.getElementById("camBtn");
+    const flipBtn = document.getElementById("flipBtn");
     const spkBtn = document.getElementById("spkBtn");
     const hangupBtn = document.getElementById("hangupBtn");
     const resetCallBtn = document.getElementById("resetCallBtn");
@@ -405,22 +434,28 @@
     const callStateText = document.getElementById("callStateText");
     const callTimer = document.getElementById("callTimer");
     const callStats = document.getElementById("callStats");
+    const videoStage = document.getElementById("videoStage");
+    const localVideo = document.getElementById("localVideo");
+    const remoteVideo = document.getElementById("remoteVideo");
     const incomingBox = document.getElementById("incomingBox");
+    const incomingTitle = document.getElementById("incomingTitle");
     const incomingText = document.getElementById("incomingText");
     const acceptCallBtn = document.getElementById("acceptCallBtn");
     const declineCallBtn = document.getElementById("declineCallBtn");
 
     let unsubMsgs = null, unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
     let presenceTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null;
-    let pc = null, localStream = null, remoteAudio = null, ringCtx = null;
+    let pc = null, localStream = null, remoteStream = null, ringCtx = null;
     let latestCallData = null, remoteIceQueue = [];
-    let isMuted = false, speakerBoost = false, callBusy = false, activeCallId = null, callSeconds = 0;
+    let isMuted = false, camOff = false, speakerBoost = false, callBusy = false;
+    let activeCallId = null, activeCallMode = "audio", callSeconds = 0, facingMode = "user";
     let scrollRaf = null;
     const markedSeenIds = new Set();
 
     function playRingTone() {
       try {
         if (!ringCtx) ringCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ringCtx.state === "suspended") ringCtx.resume().catch(() => {});
         const osc = ringCtx.createOscillator();
         const gain = ringCtx.createGain();
         osc.type = "sine";
@@ -479,14 +514,14 @@
       const myRef = doc(db, "rooms", ROOM_ID, "presence", myKey);
       const ping = () => setDoc(myRef, { email, lastSeen: Date.now() }, { merge: true }).catch(() => {});
       ping();
-      presenceTimer = setInterval(ping, 25000);
+      presenceTimer = setInterval(ping, 120000);
 
       unsubPresence = onSnapshot(collection(db, "rooms", ROOM_ID, "presence"), (snap) => {
         const now = Date.now();
         let peerOnline = false;
         snap.forEach((d) => {
           const data = d.data();
-          if (data.email && data.email !== email && now - (data.lastSeen || 0) < 60000) peerOnline = true;
+          if (data.email && data.email !== email && now - (data.lastSeen || 0) < 180000) peerOnline = true;
         });
         presenceDot.classList.toggle("online", peerOnline);
         userSub.textContent = peerOnline ? `${email} • Online` : `${email} • Offline`;
@@ -529,18 +564,28 @@
       }, 2500);
     }
 
-    function showCallDock(stateText) {
+    function showCallDock(stateText, mode) {
       stopRingAlert();
-      callStateText.textContent = stateText;
+      activeCallMode = mode || "audio";
+      callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + stateText;
+      videoStage.classList.toggle("active", activeCallMode === "video");
+      const hasVideoTrack = Boolean(localStream && localStream.getVideoTracks().length > 0);
+      camBtn.style.display = activeCallMode === "video" && hasVideoTrack ? "inline-block" : "none";
+      flipBtn.style.display = activeCallMode === "video" && hasVideoTrack ? "inline-block" : "none";
       callDock.style.display = "block";
       voiceBtn.style.display = "none";
+      videoBtn.style.display = "none";
     }
 
     function hideCallDock() {
       callDock.style.display = "none";
+      videoStage.classList.remove("active");
       voiceBtn.style.display = "inline-block";
-      isMuted = false; speakerBoost = false;
+      videoBtn.style.display = "inline-block";
+      isMuted = false; camOff = false; speakerBoost = false; facingMode = "user";
       muteBtn.textContent = "Mute"; muteBtn.classList.remove("active");
+      camBtn.textContent = "Cam OFF"; camBtn.classList.remove("off");
+      localVideo.classList.remove("no-mirror");
       spkBtn.textContent = "Speaker";
       stopCallTimer();
     }
@@ -680,33 +725,97 @@
       await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
     }
 
-    async function createPeer(isCaller) {
-      if (pc) { pc.close(); pc = null; }
-      if (!localStream) {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
-          video: false
-        });
+    function applyOpusBitrate(sdp, bitrateKbps = 32) {
+      if (!sdp) return sdp;
+      const bps = bitrateKbps * 1000;
+      return sdp.replace(/(a=fmtp:(\d+)\s+[^\r\n]*)/g, (line) => {
+        if (!line.includes("minptime")) return line;
+        return line.includes("maxaveragebitrate")
+          ? line.replace(/maxaveragebitrate=\d+/, `maxaveragebitrate=${bps}`)
+          : `${line};maxaveragebitrate=${bps};usedtx=1`;
+      });
+    }
+
+    async function acquireMedia(mode) {
+      const audioConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        channelCount: 1,
+        sampleRate: 48000
+      };
+      if (mode === "video") {
+        try {
+          return {
+            stream: await navigator.mediaDevices.getUserMedia({
+              audio: audioConstraints,
+              video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }
+            }),
+            resolvedMode: "video"
+          };
+        } catch (_) {
+          return {
+            stream: await navigator.mediaDevices.getUserMedia({
+              audio: audioConstraints,
+              video: false
+            }),
+            resolvedMode: "audio"
+          };
+        }
       }
-      if (!remoteAudio) { remoteAudio = new Audio(); remoteAudio.autoplay = true; remoteAudio.playsInline = true; }
+      return {
+        stream: await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false }),
+        resolvedMode: "audio"
+      };
+    }
+
+    async function createPeer(isCaller, mode) {
+      if (pc) { pc.close(); pc = null; }
+      let resolvedMode = mode;
+      if (!localStream) {
+        const acquired = await acquireMedia(mode);
+        localStream = acquired.stream;
+        resolvedMode = acquired.resolvedMode;
+      }
+
+      const hasVideo = Boolean(localStream && localStream.getVideoTracks().length > 0);
+      localVideo.srcObject = hasVideo ? localStream : null;
+      localVideo.classList.toggle("no-mirror", facingMode !== "user");
+
+      remoteStream = new MediaStream();
+      remoteVideo.srcObject = remoteStream;
+      remoteVideo.muted = false;
 
       pc = new RTCPeerConnection(buildRtcConfig());
       remoteIceQueue = [];
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
 
       pc.ontrack = (ev) => {
-        if (ev.streams && ev.streams[0]) { remoteAudio.srcObject = ev.streams[0]; remoteAudio.play().catch(() => {}); }
+        if (ev.streams && ev.streams[0]) {
+          remoteStream = ev.streams[0];
+          remoteVideo.srcObject = remoteStream;
+        } else if (ev.track && !remoteStream.getTracks().some((t) => t.id === ev.track.id)) {
+          remoteStream.addTrack(ev.track);
+          remoteVideo.srcObject = remoteStream;
+        }
+        remoteVideo.play().catch(() => {});
       };
 
       const targetIceCol = isCaller ? callerIceCol : calleeIceCol;
-      pc.onicecandidate = (ev) => { if (ev.candidate) addDoc(targetIceCol, ev.candidate.toJSON()).catch(() => {}); };
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate && pc && pc.signalingState !== "closed") {
+          addDoc(targetIceCol, ev.candidate.toJSON()).catch(() => {});
+        }
+      };
 
       pc.oniceconnectionstatechange = async () => {
         if (!pc) return;
         const st = pc.iceConnectionState;
         callStats.textContent = `ICE: ${st}`;
         if (st === "connected" || st === "completed") {
-          clearDisconnectTimer(); callStateText.textContent = "Connected";
+          clearDisconnectTimer();
+          callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected";
+          remoteVideo.play().catch(() => {});
           if (!timerInterval) startCallTimer();
         } else if (st === "disconnected") {
           callStateText.textContent = "Reconnecting...";
@@ -714,8 +823,9 @@
           disconnectTimer = setTimeout(async () => {
             if (!pc || pc.iceConnectionState === "connected") return;
             try {
-              if (isCaller && pc.restartIce) {
+              if (isCaller && pc.restartIce && pc.signalingState === "stable") {
                 const offer = await pc.createOffer({ iceRestart: true });
+                offer.sdp = applyOpusBitrate(offer.sdp, 32);
                 await pc.setLocalDescription(offer);
                 await setDoc(callDocRef, { ...latestCallData, offer: { type: offer.type, sdp: offer.sdp }, updatedAt: Date.now() }, { merge: true });
               }
@@ -723,6 +833,8 @@
           }, 4000);
         } else if (st === "failed") { clearDisconnectTimer(); await cleanupCall(true); }
       };
+
+      return resolvedMode;
     }
 
     function watchRemoteIce(isCaller) {
@@ -734,8 +846,11 @@
           if (change.type !== "added" || seen.has(change.doc.id)) continue;
           seen.add(change.doc.id);
           const cand = new RTCIceCandidate(change.doc.data());
-          if (pc && pc.remoteDescription) await pc.addIceCandidate(cand).catch(() => {});
-          else remoteIceQueue.push(cand);
+          if (pc && pc.remoteDescription && pc.signalingState !== "closed") {
+            await pc.addIceCandidate(cand).catch(() => {});
+          } else {
+            remoteIceQueue.push(cand);
+          }
         }
       });
     }
@@ -745,7 +860,7 @@
       while (remoteIceQueue.length > 0) await pc.addIceCandidate(remoteIceQueue.shift()).catch(() => {});
     }
 
-    voiceBtn.addEventListener("click", async () => {
+    async function startOutgoingCall(mode) {
       if (callBusy || !auth.currentUser) return;
       if (latestCallData && latestCallData.status === "ringing" && latestCallData.caller !== auth.currentUser.email) {
         userSub.textContent = "Incoming call — tap Accept"; return;
@@ -755,42 +870,52 @@
         await cleanupCall(false);
         await clearSubcollection(callerIceCol);
         await clearSubcollection(calleeIceCol);
-        await createPeer(true);
+        const resolvedMode = await createPeer(true, mode);
+        activeCallMode = resolvedMode;
         watchRemoteIce(true);
 
         const callId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
         activeCallId = callId;
-        const offer = await pc.createOffer();
+        const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: resolvedMode === "video" });
+        offer.sdp = applyOpusBitrate(offer.sdp, 32);
         await pc.setLocalDescription(offer);
         await setDoc(callDocRef, {
-          callId, caller: auth.currentUser.email,
+          callId, mode: resolvedMode, caller: auth.currentUser.email,
           offer: { type: offer.type, sdp: offer.sdp }, answer: null,
           status: "ringing", updatedAt: Date.now()
         });
-        showCallDock("Calling...");
+        showCallDock(mode === "video" && resolvedMode === "audio" ? "Audio fallback..." : "Calling...", resolvedMode);
       } catch (err) { await cleanupCall(false); userSub.textContent = "Call error: " + err.message; }
       finally { callBusy = false; }
-    });
+    }
+
+    voiceBtn.addEventListener("click", () => startOutgoingCall("audio"));
+    videoBtn.addEventListener("click", () => startOutgoingCall("video"));
 
     acceptCallBtn.addEventListener("click", async () => {
       if (callBusy || !latestCallData?.offer || !auth.currentUser) return;
       callBusy = true;
       try {
+        const requestedMode = latestCallData.mode === "video" ? "video" : "audio";
         incomingBox.style.display = "none";
         activeCallId = latestCallData.callId || null;
-        await createPeer(false);
+        const resolvedMode = await createPeer(false, requestedMode);
+        activeCallMode = resolvedMode;
         watchRemoteIce(false);
 
         await pc.setRemoteDescription(new RTCSessionDescription(latestCallData.offer));
         await flushRemoteIce();
 
         const answer = await pc.createAnswer();
+        answer.sdp = applyOpusBitrate(answer.sdp, 32);
         await pc.setLocalDescription(answer);
         await setDoc(callDocRef, {
           ...latestCallData, answer: { type: answer.type, sdp: answer.sdp },
           status: "connected", updatedAt: Date.now()
         });
-        showCallDock("Connected"); startCallTimer();
+        showCallDock("Connected", resolvedMode);
+        remoteVideo.play().catch(() => {});
+        startCallTimer();
       } catch (err) { await cleanupCall(false); userSub.textContent = "Accept error: " + err.message; }
       finally { callBusy = false; }
     });
@@ -805,17 +930,48 @@
       muteBtn.classList.toggle("active", isMuted);
     });
 
+    camBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      const videoTracks = localStream.getVideoTracks();
+      if (!videoTracks.length) return;
+      camOff = !camOff;
+      videoTracks.forEach((t) => { t.enabled = !camOff; });
+      camBtn.textContent = camOff ? "Cam ON" : "Cam OFF";
+      camBtn.classList.toggle("off", camOff);
+    });
+
+    flipBtn.addEventListener("click", async () => {
+      if (!pc || !localStream || !localStream.getVideoTracks().length) return;
+      const prevFacing = facingMode;
+      facingMode = facingMode === "user" ? "environment" : "user";
+      try {
+        const nextStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        const nextTrack = nextStream.getVideoTracks()[0];
+        const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (sender && nextTrack) await sender.replaceTrack(nextTrack);
+        localStream.getVideoTracks().forEach((t) => { t.stop(); localStream.removeTrack(t); });
+        localStream.addTrack(nextTrack);
+        localVideo.srcObject = localStream;
+        localVideo.classList.toggle("no-mirror", facingMode !== "user");
+      } catch (_) {
+        facingMode = prevFacing;
+      }
+    });
+
     spkBtn.addEventListener("click", async () => {
       speakerBoost = !speakerBoost;
       spkBtn.textContent = speakerBoost ? "Spk ON" : "Speaker";
-      if (remoteAudio && typeof remoteAudio.setSinkId === "function") {
+      if (remoteVideo && typeof remoteVideo.setSinkId === "function") {
         try {
           const devices = await navigator.mediaDevices.enumerateDevices();
           const outputs = devices.filter((d) => d.kind === "audiooutput");
           const target = speakerBoost
             ? outputs.find((d) => /speaker|loud/i.test(d.label))
             : outputs.find((d) => /earpiece|communications|default/i.test(d.label));
-          if (target) await remoteAudio.setSinkId(target.deviceId);
+          if (target) await remoteVideo.setSinkId(target.deviceId);
         } catch (_) {}
       }
     });
@@ -835,14 +991,20 @@
         if (data.updatedAt && data.updatedAt < CALL_START_TS - 120000 && !pc) return;
 
         if (data.caller !== myEmail && !data.answer && !pc) {
+          const modeLabel = data.mode === "video" ? "Incoming Video Call" : "Incoming Voice Call";
+          incomingTitle.textContent = modeLabel;
           incomingText.textContent = data.caller;
           incomingBox.style.display = "flex";
           startRingAlert();
-        } else if (data.caller === myEmail && data.answer && pc && data.callId === activeCallId && !pc.currentRemoteDescription) {
+        } else if (
+          data.caller === myEmail && data.answer && pc &&
+          data.callId === activeCallId && pc.signalingState === "have-local-offer"
+        ) {
           incomingBox.style.display = "none"; stopRingAlert();
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(() => {});
           await flushRemoteIce();
-          callStateText.textContent = "Connected";
+          callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected";
+          remoteVideo.play().catch(() => {});
           if (!timerInterval) startCallTimer();
         }
       });
@@ -853,7 +1015,9 @@
       if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
       if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.oniceconnectionstatechange = null; pc.close(); pc = null; }
       if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
-      if (remoteAudio) remoteAudio.srcObject = null;
+      localVideo.srcObject = null;
+      remoteVideo.srcObject = null;
+      remoteStream = null;
       remoteIceQueue = []; activeCallId = null;
       incomingBox.style.display = "none"; hideCallDock();
 
