@@ -6,204 +6,317 @@
   <title>AB Connect</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
+      --bg: #070d1a;
+      --surface: #111b2e;
+      --surface-2: #182640;
       --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --border: #334155;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --border: rgba(148, 163, 184, 0.18);
       --danger: #ef4444;
-      --ok: #34d399;
+      --ok: #10b981;
+      --warn: #f59e0b;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
+      background: radial-gradient(circle at top, #132340 0%, var(--bg) 58%);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
+      justify-content: center;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: 100dvh;
+      display: flex;
       flex-direction: column;
+      background: rgba(11, 18, 32, 0.88);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
     }
     .screen { display: none; width: 100%; flex: 1; }
     .screen.active { display: flex; flex-direction: column; }
 
-    /* Login */
+    /* Phone-like Login */
     #loginScreen {
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 24px 20px;
     }
-    .login-card {
+    .phone-card {
       width: 100%;
-      max-width: 380px;
-      background: var(--card);
+      background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 24px;
+      border-radius: 26px;
+      padding: 28px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     }
-    .login-card h1 { margin: 0 0 18px; font-size: 1.35rem; }
-    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
+    .brand-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #10b981, #2563eb);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 0 auto 14px;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+    }
+    .phone-card h1 { margin: 0; text-align: center; font-size: 1.4rem; letter-spacing: 0.2px; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.84rem; margin: 6px 0 20px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 12px 0 6px; }
     input {
       width: 100%;
-      padding: 11px 12px;
-      border-radius: 8px;
+      padding: 12px 14px;
+      border-radius: 14px;
       border: 1px solid var(--border);
-      background: #0f172a;
+      background: rgba(7, 13, 26, 0.78);
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.96rem;
+      outline: none;
     }
-    button {
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18); }
+    .btn-primary {
       width: 100%;
-      margin-top: 16px;
-      padding: 12px;
+      margin-top: 18px;
+      padding: 13px;
       border: 0;
-      border-radius: 8px;
-      background: var(--accent);
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
       font-size: 1rem;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.32);
     }
-    button:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     #loginErr {
       margin-top: 12px;
-      font-size: 0.86rem;
-      color: #f87171;
+      font-size: 0.85rem;
+      color: #fca5a5;
       min-height: 1.2em;
       white-space: pre-wrap;
       word-break: break-word;
     }
-    .footer-note {
-      margin-top: 18px;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
+    .footer-note { margin-top: 18px; text-align: center; font-size: 0.78rem; color: var(--muted); }
 
-    /* Chat */
+    /* Phone Dialer / Chat Header */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       padding: 12px 14px;
-      background: var(--card);
+      background: rgba(17, 27, 46, 0.95);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
-    .topbar-title { font-weight: 600; font-size: 0.95rem; }
-    .topbar-actions { display: flex; gap: 8px; }
-    .btn-sm {
-      width: auto;
-      margin: 0;
-      padding: 7px 11px;
-      font-size: 0.82rem;
-      background: #334155;
+    .peer-meta { min-width: 0; }
+    .peer-name { font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-sub { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; gap: 7px; }
+
+    .icon-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: #24344d;
+      transition: transform 0.12s ease, opacity 0.15s ease;
     }
-    .btn-call { background: #059669; }
-    .btn-danger { background: var(--danger); }
-    #callStatus {
-      padding: 8px 14px;
-      font-size: 0.85rem;
-      color: var(--ok);
-      background: #0b1324;
-      border-bottom: 1px solid var(--border);
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-call { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28); }
+    .icon-warn { background: #b45309; }
+    .icon-end { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 16px rgba(239, 68, 68, 0.28); }
+
+    /* Active Call Dock (Phone-like) */
+    #callDock {
       display: none;
+      margin: 10px 12px 0;
+      padding: 14px 16px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(37, 99, 235, 0.18));
+      border: 1px solid rgba(52, 211, 153, 0.35);
     }
+    .call-dock-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .call-pulse {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.22);
+      flex-shrink: 0;
+    }
+    .call-state-text { font-weight: 700; font-size: 0.92rem; }
+    .call-timer { font-variant-numeric: tabular-nums; font-size: 0.86rem; color: #a7f3d0; }
+    .call-controls { display: flex; justify-content: center; gap: 18px; margin-top: 14px; }
+    .round-btn {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 0;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+    .round-mute { background: #334155; }
+    .round-mute.active { background: #d97706; }
+    .round-hangup { background: var(--danger); }
+
+    /* Incoming Call Banner */
     #incomingBox {
       display: none;
+      margin: 10px 12px 0;
+      padding: 12px 14px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
+      border: 1px solid rgba(147, 197, 253, 0.45);
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 14px;
-      background: #172554;
-      border-bottom: 1px solid #3b82f6;
-      font-size: 0.9rem;
     }
-    #incomingBox .actions { display: flex; gap: 8px; }
+    .incoming-actions { display: flex; gap: 8px; }
+
+    /* Messages */
     #messages {
       flex: 1;
       overflow-y: auto;
-      padding: 14px;
+      padding: 14px 12px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
     .msg {
       max-width: 82%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--card);
+      padding: 10px 13px;
+      border-radius: 18px;
+      background: var(--surface);
       border: 1px solid var(--border);
       font-size: 0.93rem;
       word-break: break-word;
     }
-    .msg.mine { align-self: flex-end; background: #1d4ed8; border-color: #2563eb; }
-    .msg-meta { font-size: 0.72rem; opacity: 0.78; margin-bottom: 4px; }
+    .msg.mine {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border-color: rgba(147, 197, 253, 0.35);
+      border-bottom-right-radius: 6px;
+    }
+    .msg:not(.mine) { border-bottom-left-radius: 6px; }
+    .msg-meta { font-size: 0.7rem; opacity: 0.78; margin-bottom: 3px; }
+
+    /* Composer */
     .composer {
       display: flex;
+      align-items: center;
       gap: 8px;
       padding: 10px 12px;
-      background: var(--card);
+      background: rgba(17, 27, 46, 0.96);
       border-top: 1px solid var(--border);
+      position: sticky;
+      bottom: 0;
     }
-    .composer input[type="text"] { flex: 1; margin: 0; }
-    .composer button { width: auto; margin: 0; padding: 10px 14px; }
+    .composer input[type="text"] { flex: 1; margin: 0; padding: 10px 14px; border-radius: 999px; }
+    .composer button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 15px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: var(--accent);
+    }
+    #attachBtn { background: #24344d; }
   </style>
 </head>
 <body>
-  <!-- 1. Login & Partner Name -->
-  <section id="loginScreen" class="screen active">
-    <div class="login-card">
-      <h1>AB Connect Login</h1>
-      <form id="loginForm" novalidate>
-        <label for="emailInput">Email (A or B)</label>
-        <input id="emailInput" type="email" value="app-a@abconnect.example" required />
+  <div class="app-shell">
+    <!-- 1. Login -->
+    <section id="loginScreen" class="screen active">
+      <div class="phone-card">
+        <div class="brand-badge">AB</div>
+        <h1>AB Connect</h1>
+        <div class="subtitle">Private Chat • File Share • Voice Call</div>
+        <form id="loginForm" novalidate>
+          <label for="emailInput">Email (A or B)</label>
+          <input id="emailInput" type="email" value="app-a@abconnect.example" required />
 
-        <label for="passwordInput">Password</label>
-        <input id="passwordInput" type="password" required />
+          <label for="passwordInput">Password</label>
+          <input id="passwordInput" type="password" required />
 
-        <label for="partnerInput">Partner Display Name</label>
-        <input id="partnerInput" type="text" value="shamla" />
+          <label for="partnerInput">Partner Display Name</label>
+          <input id="partnerInput" type="text" value="shamla" />
 
-        <button id="signInBtn" type="submit">Sign In</button>
-        <div id="loginErr" role="alert"></div>
+          <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
+          <div id="loginErr" role="alert"></div>
+        </form>
+        <div class="footer-note">App created by Mob No: 6000085522</div>
+      </div>
+    </section>
+
+    <!-- 2. Phone-style Chat + Voice Call -->
+    <section id="chatScreen" class="screen">
+      <div class="topbar">
+        <div class="peer-meta">
+          <div class="peer-name" id="peerTitle">AB Connect</div>
+          <div class="peer-sub" id="userSub">Ready</div>
+        </div>
+        <div class="top-actions">
+          <button id="voiceBtn" class="icon-btn icon-call" type="button">Call</button>
+          <button id="resetCallBtn" class="icon-btn" type="button" title="Reset signaling">Reset</button>
+          <button id="signOutBtn" class="icon-btn" type="button">Exit</button>
+        </div>
+      </div>
+
+      <div id="incomingBox">
+        <div>
+          <div style="font-weight:700;font-size:0.9rem;">Incoming Voice Call</div>
+          <div id="incomingText" style="font-size:0.78rem;opacity:0.9;">Connecting...</div>
+        </div>
+        <div class="incoming-actions">
+          <button id="acceptCallBtn" class="icon-btn icon-call" type="button">Accept</button>
+          <button id="declineCallBtn" class="icon-btn icon-end" type="button">Decline</button>
+        </div>
+      </div>
+
+      <div id="callDock">
+        <div class="call-dock-row">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="call-pulse"></span>
+            <span class="call-state-text" id="callStateText">Calling...</span>
+          </div>
+          <span class="call-timer" id="callTimer">00:00</span>
+        </div>
+        <div class="call-controls">
+          <button id="muteBtn" class="round-btn round-mute" type="button">Mute</button>
+          <button id="hangupBtn" class="round-btn round-hangup" type="button">End</button>
+        </div>
+      </div>
+
+      <div id="messages"></div>
+
+      <form id="msgForm" class="composer">
+        <input id="fileInput" type="file" style="display:none;" />
+        <button id="attachBtn" type="button">+</button>
+        <input id="msgInput" type="text" placeholder="Message..." autocomplete="off" />
+        <button type="submit">Send</button>
       </form>
-      <div class="footer-note">App created by Mob No: 6000085522</div>
-    </div>
-  </section>
-
-  <!-- 2. Chat + Voice Call + File Share -->
-  <section id="chatScreen" class="screen">
-    <div class="topbar">
-      <div class="topbar-title" id="chatHeader">AB Connect</div>
-      <div class="topbar-actions">
-        <button id="voiceBtn" class="btn-sm btn-call" type="button">Voice Call</button>
-        <button id="hangupBtn" class="btn-sm btn-danger" type="button" style="display:none;">End</button>
-        <button id="signOutBtn" class="btn-sm" type="button">Sign Out</button>
-      </div>
-    </div>
-
-    <div id="incomingBox">
-      <span id="incomingText">Incoming voice call...</span>
-      <div class="actions">
-        <button id="acceptCallBtn" class="btn-sm btn-call" type="button">Accept</button>
-        <button id="declineCallBtn" class="btn-sm btn-danger" type="button">Decline</button>
-      </div>
-    </div>
-
-    <div id="callStatus"></div>
-    <div id="messages"></div>
-
-    <form id="msgForm" class="composer">
-      <input id="fileInput" type="file" style="display:none;" />
-      <button id="attachBtn" type="button">File</button>
-      <input id="msgInput" type="text" placeholder="Type a message..." autocomplete="off" />
-      <button type="submit">Send</button>
-    </form>
-  </section>
+    </section>
+  </div>
 
   <script type="module">
     const loginErrEl = document.getElementById("loginErr");
@@ -250,6 +363,9 @@
     const db = getFirestore(app);
 
     const ROOM_ID = "ab-private-room";
+    const MAX_FILE_BYTES = 700 * 1024;
+    const CALL_START_TS = Date.now();
+
     const loginScreen = document.getElementById("loginScreen");
     const chatScreen = document.getElementById("chatScreen");
     const loginForm = document.getElementById("loginForm");
@@ -258,7 +374,8 @@
     const emailInput = document.getElementById("emailInput");
     const passwordInput = document.getElementById("passwordInput");
     const partnerInput = document.getElementById("partnerInput");
-    const chatHeader = document.getElementById("chatHeader");
+    const peerTitle = document.getElementById("peerTitle");
+    const userSub = document.getElementById("userSub");
     const messagesEl = document.getElementById("messages");
     const msgForm = document.getElementById("msgForm");
     const msgInput = document.getElementById("msgInput");
@@ -266,8 +383,12 @@
     const attachBtn = document.getElementById("attachBtn");
     const signOutBtn = document.getElementById("signOutBtn");
     const voiceBtn = document.getElementById("voiceBtn");
+    const muteBtn = document.getElementById("muteBtn");
     const hangupBtn = document.getElementById("hangupBtn");
-    const callStatus = document.getElementById("callStatus");
+    const resetCallBtn = document.getElementById("resetCallBtn");
+    const callDock = document.getElementById("callDock");
+    const callStateText = document.getElementById("callStateText");
+    const callTimer = document.getElementById("callTimer");
     const incomingBox = document.getElementById("incomingBox");
     const incomingText = document.getElementById("incomingText");
     const acceptCallBtn = document.getElementById("acceptCallBtn");
@@ -281,10 +402,54 @@
     let remoteAudio = null;
     let latestCallData = null;
     let remoteIceQueue = [];
+    let isMuted = false;
+    let callBusy = false;
+    let activeCallId = null;
+    let timerInterval = null;
+    let callSeconds = 0;
+    let disconnectTimer = null;
 
     function showScreen(which) {
       loginScreen.classList.toggle("active", which === "login");
       chatScreen.classList.toggle("active", which === "chat");
+    }
+
+    function detachListeners() {
+      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+      if (unsubCall) { unsubCall(); unsubCall = null; }
+      if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
+    }
+
+    function startCallTimer() {
+      stopCallTimer();
+      callSeconds = 0;
+      callTimer.textContent = "00:00";
+      timerInterval = setInterval(() => {
+        callSeconds += 1;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, "0");
+        const s = String(callSeconds % 60).padStart(2, "0");
+        callTimer.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function stopCallTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      callTimer.textContent = "00:00";
+    }
+
+    function showCallDock(stateText) {
+      callStateText.textContent = stateText;
+      callDock.style.display = "block";
+      voiceBtn.style.display = "none";
+    }
+
+    function hideCallDock() {
+      callDock.style.display = "none";
+      voiceBtn.style.display = "inline-block";
+      isMuted = false;
+      muteBtn.textContent = "Mute";
+      muteBtn.classList.remove("active");
+      stopCallTimer();
     }
 
     loginForm.addEventListener("submit", async (e) => {
@@ -312,21 +477,21 @@
 
     signOutBtn.addEventListener("click", async () => {
       await cleanupCall(false);
-      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+      detachListeners();
       await signOut(auth);
     });
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
         const partner = localStorage.getItem("ab_partner_name") || "Partner";
-        chatHeader.textContent = `${user.email} ↔ ${partner}`;
+        peerTitle.textContent = partner;
+        userSub.textContent = user.email;
         showScreen("chat");
         subscribeMessages(user.email);
         listenCall(user.email);
       } else {
-        if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
-        if (unsubCall) { unsubCall(); unsubCall = null; }
-        if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
+        detachListeners();
+        latestCallData = null;
         showScreen("login");
       }
     });
@@ -339,11 +504,12 @@
         limit(100)
       );
       unsubMsgs = onSnapshot(q, (snap) => {
-        messagesEl.innerHTML = "";
+        const frag = document.createDocumentFragment();
         snap.forEach((d) => {
           const m = d.data();
           const div = document.createElement("div");
           div.className = "msg" + (m.sender === myEmail ? " mine" : "");
+
           const meta = document.createElement("div");
           meta.className = "msg-meta";
           meta.textContent = m.sender || "";
@@ -354,18 +520,19 @@
             p.textContent = m.text;
             div.appendChild(p);
           }
-          if (m.fileData && m.fileName) {
+          if (typeof m.fileData === "string" && m.fileData.startsWith("data:") && m.fileName) {
             const link = document.createElement("a");
             link.href = m.fileData;
-            link.download = m.fileName;
+            link.download = String(m.fileName);
             link.textContent = `📎 ${m.fileName}`;
-            link.style.color = "#93c5fd";
+            link.style.color = "#bfdbfe";
             link.style.display = "inline-block";
             link.style.marginTop = "4px";
             div.appendChild(link);
           }
-          messagesEl.appendChild(div);
+          frag.appendChild(div);
         });
+        messagesEl.replaceChildren(frag);
         messagesEl.scrollTop = messagesEl.scrollHeight;
       }, (err) => {
         messagesEl.innerHTML = `<div class="msg">Firestore error: ${err.message}</div>`;
@@ -378,11 +545,15 @@
       const text = msgInput.value.trim();
       if (!user || !text) return;
       msgInput.value = "";
-      await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-        sender: user.email,
-        text,
-        createdAt: serverTimestamp()
-      });
+      try {
+        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+          sender: user.email,
+          text,
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        userSub.textContent = "Send failed: " + err.message;
+      }
     });
 
     attachBtn.addEventListener("click", () => fileInput.click());
@@ -390,44 +561,53 @@
       const user = auth.currentUser;
       const file = fileInput.files?.[0];
       if (!user || !file) return;
-      if (file.size > 700 * 1024) {
+      if (file.size > MAX_FILE_BYTES) {
         alert("700KB-ൽ താഴെയുള്ള ഫയൽ മാത്രം തിരഞ്ഞെടുക്കുക.");
         fileInput.value = "";
         return;
       }
       const reader = new FileReader();
       reader.onload = async () => {
-        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-          sender: user.email,
-          fileName: file.name,
-          fileData: reader.result,
-          createdAt: serverTimestamp()
-        });
-        fileInput.value = "";
+        try {
+          await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+            sender: user.email,
+            fileName: file.name,
+            fileData: reader.result,
+            createdAt: serverTimestamp()
+          });
+        } catch (err) {
+          userSub.textContent = "File upload failed: " + err.message;
+        } finally {
+          fileInput.value = "";
+        }
       };
       reader.readAsDataURL(file);
     });
 
-    // WebRTC Voice Call with ICE Candidates + Low-Latency Audio + Incoming UI
+    // Resilient WebRTC Voice Call
     const callDocRef = doc(db, "rooms", ROOM_ID, "call", "room");
     const callerIceCol = collection(db, "rooms", ROOM_ID, "call", "room", "callerCandidates");
     const calleeIceCol = collection(db, "rooms", ROOM_ID, "call", "room", "calleeCandidates");
     const rtcConfig = {
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-      iceCandidatePoolSize: 4
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ],
+      iceCandidatePoolSize: 6,
+      bundlePolicy: "max-bundle"
     };
 
-    function setCallBanner(text) {
-      callStatus.textContent = text;
-      callStatus.style.display = text ? "block" : "none";
+    function clearDisconnectTimer() {
+      if (disconnectTimer) { clearTimeout(disconnectTimer); disconnectTimer = null; }
     }
 
     async function clearSubcollection(colRef) {
       const snap = await getDocs(colRef);
-      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
     }
 
     async function createPeer(isCaller) {
+      if (pc) { pc.close(); pc = null; }
       if (!localStream) {
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: {
@@ -442,24 +622,54 @@
       if (!remoteAudio) {
         remoteAudio = new Audio();
         remoteAudio.autoplay = true;
+        remoteAudio.playsInline = true;
       }
+
       pc = new RTCPeerConnection(rtcConfig);
       remoteIceQueue = [];
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
+
       pc.ontrack = (ev) => {
-        remoteAudio.srcObject = ev.streams[0];
-      };
-      const targetIceCol = isCaller ? callerIceCol : calleeIceCol;
-      pc.onicecandidate = async (ev) => {
-        if (ev.candidate) {
-          await addDoc(targetIceCol, ev.candidate.toJSON());
+        if (ev.streams && ev.streams[0]) {
+          remoteAudio.srcObject = ev.streams[0];
+          remoteAudio.play().catch(() => {});
         }
       };
-      pc.onconnectionstatechange = () => {
-        if (pc?.connectionState === "connected") {
-          setCallBanner("Voice call connected");
-        } else if (pc?.connectionState === "failed" || pc?.connectionState === "disconnected") {
-          setCallBanner("Call disconnected");
+
+      const targetIceCol = isCaller ? callerIceCol : calleeIceCol;
+      pc.onicecandidate = (ev) => {
+        if (ev.candidate) {
+          addDoc(targetIceCol, ev.candidate.toJSON()).catch(() => {});
+        }
+      };
+
+      pc.oniceconnectionstatechange = async () => {
+        if (!pc) return;
+        const st = pc.iceConnectionState;
+        if (st === "connected" || st === "completed") {
+          clearDisconnectTimer();
+          callStateText.textContent = "Connected";
+          if (!timerInterval) startCallTimer();
+        } else if (st === "disconnected") {
+          callStateText.textContent = "Reconnecting...";
+          clearDisconnectTimer();
+          disconnectTimer = setTimeout(async () => {
+            if (!pc || pc.iceConnectionState === "connected") return;
+            try {
+              if (isCaller && pc.restartIce) {
+                const offer = await pc.createOffer({ iceRestart: true });
+                await pc.setLocalDescription(offer);
+                await setDoc(callDocRef, {
+                  ...latestCallData,
+                  offer: { type: offer.type, sdp: offer.sdp },
+                  updatedAt: Date.now()
+                }, { merge: true });
+              }
+            } catch (_) {}
+          }, 4500);
+        } else if (st === "failed") {
+          clearDisconnectTimer();
+          await cleanupCall(true);
         }
       };
     }
@@ -491,15 +701,21 @@
     }
 
     voiceBtn.addEventListener("click", async () => {
+      if (callBusy || !auth.currentUser) return;
+      callBusy = true;
       try {
+        await cleanupCall(false);
         await clearSubcollection(callerIceCol);
         await clearSubcollection(calleeIceCol);
         await createPeer(true);
         watchRemoteIce(true);
 
+        const callId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        activeCallId = callId;
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         await setDoc(callDocRef, {
+          callId,
           caller: auth.currentUser.email,
           offer: { type: offer.type, sdp: offer.sdp },
           answer: null,
@@ -507,18 +723,21 @@
           updatedAt: Date.now()
         });
 
-        voiceBtn.style.display = "none";
-        hangupBtn.style.display = "inline-block";
-        setCallBanner("Calling...");
+        showCallDock("Calling...");
       } catch (err) {
-        setCallBanner("Call error: " + err.message);
+        await cleanupCall(false);
+        userSub.textContent = "Call error: " + err.message;
+      } finally {
+        callBusy = false;
       }
     });
 
     acceptCallBtn.addEventListener("click", async () => {
-      if (!latestCallData?.offer) return;
+      if (callBusy || !latestCallData?.offer || !auth.currentUser) return;
+      callBusy = true;
       try {
         incomingBox.style.display = "none";
+        activeCallId = latestCallData.callId || null;
         await createPeer(false);
         watchRemoteIce(false);
 
@@ -530,20 +749,31 @@
         await setDoc(callDocRef, {
           ...latestCallData,
           answer: { type: answer.type, sdp: answer.sdp },
-          status: "connected"
+          status: "connected",
+          updatedAt: Date.now()
         });
 
-        voiceBtn.style.display = "none";
-        hangupBtn.style.display = "inline-block";
-        setCallBanner("Voice call connected");
+        showCallDock("Connected");
+        startCallTimer();
       } catch (err) {
-        setCallBanner("Accept error: " + err.message);
+        await cleanupCall(false);
+        userSub.textContent = "Accept error: " + err.message;
+      } finally {
+        callBusy = false;
       }
     });
 
     declineCallBtn.addEventListener("click", async () => {
       incomingBox.style.display = "none";
       await cleanupCall(true);
+    });
+
+    muteBtn.addEventListener("click", () => {
+      if (!localStream) return;
+      isMuted = !isMuted;
+      localStream.getAudioTracks().forEach((t) => { t.enabled = !isMuted; });
+      muteBtn.textContent = isMuted ? "Muted" : "Mute";
+      muteBtn.classList.toggle("active", isMuted);
     });
 
     function listenCall(myEmail) {
@@ -556,33 +786,55 @@
         const data = snap.data();
         latestCallData = data;
 
+        // Ignore stale ended docs from before page load
         if (!data.offer || data.status === "ended") {
           incomingBox.style.display = "none";
-          if (!pc) setCallBanner("");
+          if (pc) await cleanupCall(false);
+          return;
+        }
+
+        if (data.updatedAt && data.updatedAt < CALL_START_TS - 120000 && !pc) {
           return;
         }
 
         if (data.caller !== myEmail && !data.answer && !pc) {
-          incomingText.textContent = `Incoming call from ${data.caller}`;
+          incomingText.textContent = data.caller;
           incomingBox.style.display = "flex";
-        } else if (data.caller === myEmail && data.answer && pc && !pc.currentRemoteDescription) {
+        } else if (
+          data.caller === myEmail &&
+          data.answer &&
+          pc &&
+          data.callId === activeCallId &&
+          !pc.currentRemoteDescription
+        ) {
           incomingBox.style.display = "none";
-          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(() => {});
           await flushRemoteIce();
-          setCallBanner("Voice call connected");
+          callStateText.textContent = "Connected";
+          if (!timerInterval) startCallTimer();
         }
       });
     }
 
     async function cleanupCall(resetDoc = true) {
+      clearDisconnectTimer();
       if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
-      if (pc) { pc.close(); pc = null; }
-      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+      if (pc) {
+        pc.ontrack = null;
+        pc.onicecandidate = null;
+        pc.oniceconnectionstatechange = null;
+        pc.close();
+        pc = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((t) => t.stop());
+        localStream = null;
+      }
+      if (remoteAudio) remoteAudio.srcObject = null;
       remoteIceQueue = [];
+      activeCallId = null;
       incomingBox.style.display = "none";
-      voiceBtn.style.display = "inline-block";
-      hangupBtn.style.display = "none";
-      setCallBanner("");
+      hideCallDock();
 
       if (resetDoc && auth.currentUser) {
         try {
@@ -594,6 +846,13 @@
     }
 
     hangupBtn.addEventListener("click", () => cleanupCall(true));
+    resetCallBtn.addEventListener("click", async () => {
+      await cleanupCall(true);
+      userSub.textContent = "Call reset done";
+      setTimeout(() => {
+        if (auth.currentUser) userSub.textContent = auth.currentUser.email;
+      }, 1800);
+    });
   </script>
 </body>
 </html>
