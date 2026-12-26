@@ -4,34 +4,34 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=2.3" />
+  <link rel="manifest" href="./manifest.json?v=2.4" />
   <title>AB Connect Pro</title>
   <style>
     :root {
       --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
       --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-2: #2563eb;
       --border: rgba(148, 163, 184, 0.16); --danger: #ef4444; --ok: #10b981;
-      --mine-1: #2563eb; --mine-2: #1d4ed8; --ring: rgba(59, 130, 246, 0.28);
+      --mine-bg: #0F172A; --ring: rgba(59, 130, 246, 0.28);
       --gold-border: #d4af37; --gold-bright: #f5d77f; --gold-glow: rgba(212, 175, 55, 0.34);
     }
     body[data-theme="ocean"] {
       --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
-      --accent: #3b82f6; --accent-2: #2563eb; --mine-1: #2563eb; --mine-2: #1d4ed8;
+      --accent: #3b82f6; --accent-2: #2563eb; --mine-bg: #0F172A;
       --ring: rgba(59, 130, 246, 0.28);
     }
     body[data-theme="emerald"] {
       --bg: #071915; --bg-glow: #104235; --surface: #0d2822; --surface-2: #143c32;
-      --accent: #10b981; --accent-2: #059669; --mine-1: #10b981; --mine-2: #047857;
+      --accent: #10b981; --accent-2: #059669; --mine-bg: #0F172A;
       --ring: rgba(16, 185, 129, 0.28);
     }
     body[data-theme="sunset"] {
       --bg: #1c0c14; --bg-glow: #4d192e; --surface: #2c1320; --surface-2: #3d192c;
-      --accent: #f43f5e; --accent-2: #e11d48; --mine-1: #f43f5e; --mine-2: #be123c;
+      --accent: #f43f5e; --accent-2: #e11d48; --mine-bg: #0F172A;
       --ring: rgba(244, 63, 94, 0.28);
     }
     body[data-theme="violet"] {
       --bg: #130b26; --bg-glow: #361c6e; --surface: #1e133d; --surface-2: #2b1b57;
-      --accent: #a855f7; --accent-2: #7e22ce; --mine-1: #9333ea; --mine-2: #6b21a8;
+      --accent: #a855f7; --accent-2: #7e22ce; --mine-bg: #0F172A;
       --ring: rgba(168, 85, 247, 0.28);
     }
 
@@ -190,8 +190,11 @@
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 0 rgba(120,88,12,0.6), 0 8px 18px rgba(0,0,0,0.38);
     }
     .msg.mine {
-      align-self: flex-end; background: linear-gradient(135deg, var(--mine-1), var(--mine-2));
-      border-color: var(--gold-bright); border-bottom-right-radius: 6px;
+      align-self: flex-end;
+      background: var(--mine-bg);
+      border-color: var(--gold-bright);
+      border-bottom-right-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.65), 0 10px 20px rgba(2,6,23,0.55);
     }
     .msg:not(.mine) { border-bottom-left-radius: 6px; }
     .msg-meta { font-size: 0.7rem; color: var(--gold-bright); margin-bottom: 3px; }
@@ -225,7 +228,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Ring Alert • Green Seen Receipts • 3D Gold UI</div>
+        <div class="subtitle">Deep Navy Bubbles • Green Seen • 3D Gold UI</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -257,7 +260,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v2.3 • Mob No: 6000085522</div>
+        <div class="footer-note">Build v2.4 • Mob No: 6000085522</div>
       </div>
     </section>
 
