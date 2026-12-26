@@ -11,316 +11,92 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #2563eb;
-      --danger: #dc2626;
-      --ok: #16a34a;
+      --accent-hover: #1d4ed8;
       --border: #334155;
+      --danger: #f87171;
+      --ok: #34d399;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
     }
-    .screen { display: none; flex: 1; flex-direction: column; }
-    .screen.active { display: flex; }
+    .screen { display: none; width: 100%; flex: 1; }
+    .screen.active { display: flex; flex-direction: column; }
 
     /* Login */
     #loginScreen {
+      align-items: center;
       justify-content: center;
-      padding: 24px;
-      max-width: 420px;
-      width: 100%;
-      margin: 0 auto;
-      gap: 14px;
+      padding: 20px;
     }
-    .card {
+    .login-card {
+      width: 100%;
+      max-width: 380px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
+      padding: 24px;
     }
-    label { font-size: 13px; color: var(--muted); }
+    .login-card h1 { margin: 0 0 18px; font-size: 1.35rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 6px; }
     input {
       width: 100%;
-      padding: 12px;
-      border-radius: 10px;
+      padding: 11px 12px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: #0f172a;
       color: var(--text);
-      font-size: 15px;
+      font-size: 0.95rem;
     }
     button {
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: none;
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      border: 0;
+      border-radius: 8px;
       background: var(--accent);
       color: #fff;
+      font-size: 1rem;
       font-weight: 600;
-      font-size: 15px;
       cursor: pointer;
     }
-    button.secondary { background: #334155; }
-    button.danger { background: var(--danger); }
-    button.ok { background: var(--ok); }
-    .err { color: #f87171; font-size: 13px; min-height: 18px; }
-    .footer-credit {
-      font-size: 13px;
-      color: var(--muted);
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #loginErr {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: var(--danger);
+      min-height: 1.2em;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .footer-note {
+      margin-top: 18px;
       text-align: center;
-      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
     }
 
     /* Chat */
-    header {
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
       background: var(--card);
       border-bottom: 1px solid var(--border);
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
     }
-    .peer-name { font-weight: 700; font-size: 16px; }
-    .status { font-size: 12px; color: var(--muted); }
-    .hdr-actions { display: flex; gap: 8px; }
-    .hdr-actions button { padding: 8px 10px; font-size: 13px; }
-
-    #callBar {
-      display: none;
-      background: #14532d;
-      padding: 10px 14px;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 14px;
-    }
-    #callBar.active { display: flex; }
-
-    #messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .msg {
-      max-width: 78%;
-      padding: 10px 12px;
-      border-radius: 14px;
-      font-size: 14px;
-      line-height: 1.45;
-      word-break: break-word;
-    }
-    .msg.mine { align-self: flex-end; background: var(--accent); }
-    .msg.theirs { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
-    .msg .meta { font-size: 11px; opacity: 0.75; margin-top: 4px; }
-    .msg a { color: #fde047; text-decoration: underline; }
-
-    .composer {
-      background: var(--card);
-      border-top: 1px solid var(--border);
-      padding: 10px;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .composer input[type="text"] { flex: 1; padding: 10px 12px; }
-    .composer button { padding: 10px 12px; font-size: 14px; }
-  </style>
-</head>
-<body>
-  <!-- 1. Login & Partner Name (Direct entry, lock removed) -->
-  <section id="loginScreen" class="screen active">
-    <div class="card">
-      <h3 style="margin:0;">AB Connect Login</h3>
-      <label>Email (A or B)</label>
-      <input id="emailInput" type="email" placeholder="app-a@abconnect.example" autocomplete="username" />
-      <label>Password</label>
-      <input id="passInput" type="password" placeholder="Password" autocomplete="current-password" />
-      <label>Partner Display Name</label>
-      <input id="partnerInput" type="text" placeholder="e.g. Partner" />
-      <button id="loginBtn" type="button">Sign In</button>
-      <div id="loginErr" class="err"></div>
-    </div>
-    <div class="footer-credit">App created by Mob No: 6000085522</div>
-  </section>
-
-  <!-- 2. Chat + Voice Call + File Share -->
-  <section id="chatScreen" class="screen">
-    <header>
-      <div>
-        <div id="peerTitle" class="peer-name">Partner</div>
-        <div id="meStatus" class="status">Connected</div>
-      </div>
-      <div class="hdr-actions">
-        <button id="callBtn" type="button" class="ok">Call</button>
-        <button id="logoutBtn" type="button" class="secondary">Exit</button>
-      </div>
-    </header>
-
-    <div id="callBar">
-      <span id="callText">Voice Call...</span>
-      <div style="display:flex;gap:6px;">
-        <button id="acceptCallBtn" type="button" class="ok" style="display:none;padding:6px 10px;">Answer</button>
-        <button id="hangupBtn" type="button" class="danger" style="padding:6px 10px;">Hang Up</button>
-      </div>
-    </div>
-
-    <div id="messages"></div>
-
-    <div class="composer">
-      <input id="fileInput" type="file" style="display:none;" />
-      <button id="attachBtn" type="button" class="secondary" title="Send file">📎</button>
-      <input id="msgInput" type="text" placeholder="മെസ്സേജ് ടൈപ്പ് ചെയ്യുക..." />
-      <button id="sendBtn" type="button">Send</button>
-    </div>
-    <audio id="remoteAudio" autoplay playsinline></audio>
-  </section>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, collection, addDoc, query, orderBy, onSnapshot,
-      serverTimestamp, doc, setDoc, getDoc, updateDoc, deleteDoc
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCvcX2OwCBbNEmHgPinjGCgVCWWK238V6Q",
-      authDomain: "messaging-app-17561.firebaseapp.com",
-      projectId: "messaging-app-17561",
-      storageBucket: "messaging-app-17561.firebasestorage.app",
-      messagingSenderId: "317734510803",
-      appId: "1:317734510803:web:9d02daeb1b7f539059b426",
-      measurementId: "G-GCCTP64K4P"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const ROOM_ID = "ab_private_room";
-
-    const loginScreen = document.getElementById("loginScreen");
-    const chatScreen = document.getElementById("chatScreen");
-    const showScreen = (el) => {
-      [loginScreen, chatScreen].forEach(s => s.classList.remove("active"));
-      el.classList.add("active");
-    };
-
-    const partnerInput = document.getElementById("partnerInput");
-    partnerInput.value = localStorage.getItem("ab_partner_name") || "Partner";
-
-    document.getElementById("loginBtn").addEventListener("click", async () => {
-      const email = document.getElementById("emailInput").value.trim();
-      const pass = document.getElementById("passInput").value;
-      const errEl = document.getElementById("loginErr");
-      errEl.textContent = "";
-      try {
-        localStorage.setItem("ab_partner_name", partnerInput.value.trim() || "Partner");
-        await signInWithEmailAndPassword(auth, email, pass);
-      } catch (e) {
-        errEl.textContent = e.message;
-      }
-    });
-
-    document.getElementById("logoutBtn").addEventListener("click", async () => {
-      await hangup();
-      await signOut(auth);
-      showScreen(loginScreen);
-    });
-
-    let unsubMsgs = null, unsubCall = null, unsubCandidates = null;
-    const messagesEl = document.getElementById("messages");
-
-    onAuthStateChanged(auth, (user) => {
-      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
-      if (unsubCall) { unsubCall(); unsubCall = null; }
-      if (unsubCandidates) { unsubCandidates(); unsubCandidates = null; }
-
-      if (!user) {
-        showScreen(loginScreen);
-        return;
-      }
-      document.getElementById("peerTitle").textContent = localStorage.getItem("ab_partner_name") || "Partner";
-      document.getElementById("meStatus").textContent = user.email;
-      showScreen(chatScreen);
-
-      const msgsRef = collection(db, "rooms", ROOM_ID, "messages");
-      unsubMsgs = onSnapshot(query(msgsRef, orderBy("createdAt", "asc")), (snap) => {
-        messagesEl.innerHTML = "";
-        snap.forEach((d) => {
-          const m = d.data();
-          const div = document.createElement("div");
-          div.className = "msg " + (m.sender === user.email ? "mine" : "theirs");
-          if (m.fileData && m.fileName) {
-            const a = document.createElement("a");
-            a.href = m.fileData;
-            a.download = m.fileName;
-            a.textContent = `📄 ${m.fileName}`;
-            div.appendChild(a);
-          } else {
-            div.textContent = m.text || "";
-          }
-          const meta = document.createElement("div");
-          meta.className = "meta";
-          meta.textContent = m.sender === user.email ? "You" : (localStorage.getItem("ab_partner_name") || "Partner");
-          div.appendChild(meta);
-          messagesEl.appendChild(div);
-        });
-        messagesEl.scrollTop = messagesEl.scrollHeight;
-      });
-
-      listenForCalls(user.email);
-    });
-
-    async function sendText() {
-      const user = auth.currentUser;
-      const input = document.getElementById("msgInput");
-      const text = input.value.trim();
-      if (!user || !text) return;
-      input.value = "";
-      await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-        sender: user.email,
-        text,
-        createdAt: serverTimestamp()
-      });
-    }
-    document.getElementById("sendBtn").addEventListener("click", sendText);
-    document.getElementById("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendText(); });
-
-    // File share (Firestore base64 up to ~700KB for Spark free tier)
-    const fileInput = document.getElementById("fileInput");
-    document.getElementById("attachBtn").addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", () => {
-      const file = fileInput.files[0];
-      const user = auth.currentUser;
-      if (!file || !user) return;
-      if (file.size > 700 * 1024) {
-        alert("ഫയൽ 700KB-ൽ താഴെ ആയിരിക്കണം (Free Spark plan).");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = async () => {
-        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-          sender: user.email,
-          fileName: file.name,
-          fileData: reader.result,
-          createdAt: serverTimestamp()
-        });
-        fileInput.value = "";
-      };
-      reader.readAsDataURL(file);
-    });
-
-    // WebRTC Voice Call via Firestore signaling
-    const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-    let pc = null, localStream = null;
-    const callDocRef = doc(db, "rooms", ROOM_ID, "call", "active
+    .topbar-title { font-weight: 600; font-size: 0.95rem; }
+    .topbar-actions { display: flex; gap: 8px; }
+    .btn-sm {
+      width: auto;
+      margin: 0;
+      padding: 7px 11px;
+      font-size
