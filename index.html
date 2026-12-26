@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AB Connect</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+    .screen { display: none; flex: 1; flex-direction: column; }
+    .screen.active { display: flex; }
+
+    /* Warning Gate */
+    #gateScreen {
+      justify-content: space-between;
+      align-items: center;
+      padding: 32px 20px 18px;
+      text-align: center;
+    }
+    .gate-center {
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .triangle-btn {
+      width: 0;
+      height: 0;
+      border-left: 74px solid transparent;
+      border-right: 74px solid transparent;
+      border-bottom: 128px solid var(--danger);
+      position: relative;
+      cursor: pointer;
+      filter: drop-shadow(0 10px 24px rgba(220, 38, 38, 0.35));
+      transition: transform 0.12s ease;
+    }
+    .triangle-btn:active { transform: scale(0.95); }
+    .triangle-btn::after {
+      content: "!";
+      position: absolute;
+      top: 44px;
+      left: -10px;
+      width: 20px;
+      color: #fff;
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .warn-title { font-size: 20px; font-weight: 700; color: #fca5a5; }
+    .warn-sub { font-size: 14px; color: var(--muted); max-width: 300px; line-height: 1.5; }
+    .tap-hint { font-size: 12px; color: #64748b; min-height: 18px; }
+    .footer-credit {
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      width: 100%;
+      padding-top: 12px;
+    }
+
+    /* Login */
+    #loginScreen {
+      justify-content: center;
+      padding: 24px;
+      max-width: 420px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    label { font-size: 13px; color: var(--muted); }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+    button {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button.secondary { background: #334155; }
+    button.danger { background: var(--danger); }
+    button.ok { background: var(--ok); }
+    .err { color: #f87171; font-size: 13px; min-height: 18px; }
+
+    /* Chat */
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .peer-name { font-weight: 700; font-size: 16px; }
+    .status { font-size: 12px; color: var(--muted); }
+    .hdr-actions { display: flex; gap: 8px; }
+    .hdr-actions button { padding: 8px 10px; font-size: 13px; }
+
+    #callBar {
+      display: none;
+      background: #14532d;
+      padding: 10px 14px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+    }
+    #callBar.active { display: flex; }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .msg.mine { align-self: flex-end; background: var(--accent); }
+    .msg.theirs { align-self: flex-start; background: var(--card); border: 1px solid var(--border); }
+    .msg .meta { font-size: 11px; opacity: 0.75; margin-top: 4px; }
+    .msg a { color: #fde047; text-decoration: underline; }
+
+    .composer {
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .composer input[type="text"] { flex: 1; padding: 10px 12px; }
+    .composer button { padding: 10px 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <!-- 1. Warning Gate -->
+  <section id="gateScreen" class="screen active">
+    <div class="gate-center">
+      <div id="triangleTap" class="triangle-btn" title="Tap"></div>
+      <div class="warn-title">Restricted Access</div>
+      <div class="warn-sub">ഈ ആപ്പ് അനുമതിയില്ലാത്ത ഉപയോഗത്തിനുള്ളതല്ല. തുടരാൻ നിർദ്ദേശങ്ങൾ പാലിക്കുക.</div>
+      <div id="tapHint" class="tap-hint"></div>
+    </div>
+    <div class="footer-credit">App created by Mob No: 6000085522</div>
+  </section>
+
+  <!-- 2. Login & Partner Name -->
+  <section id="loginScreen" class="screen">
+    <div class="card">
+      <h3 style="margin:0;">Login</h3>
+      <label>Email (A or B)</label>
+      <input id="emailInput" type="email" placeholder="app-a@abconnect.example" autocomplete="username" />
+      <label>Password</label>
+      <input id="passInput" type="password" placeholder="Password" autocomplete="current-password" />
+      <label>Partner Display Name</label>
+      <input id="partnerInput" type="text" placeholder="e.g. Partner" />
+      <button id="loginBtn">Sign In</button>
+      <button id="backGateBtn" class="secondary">Back</button>
+      <div id="loginErr" class="err"></div>
+    </div>
+  </section>
+
+  <!-- 3. Chat + Voice Call + File Share -->
+  <section id="chatScreen" class="screen">
+    <header>
+      <div>
+        <div id="peerTitle" class="peer-name">Partner</div>
+        <div id="meStatus" class="status">Connected</div>
+      </div>
+      <div class="hdr-actions">
+        <button id="callBtn" class="ok">Call</button>
+        <button id="logoutBtn" class="secondary">Exit</button>
+      </div>
+    </header>
+
+    <div id="callBar">
+      <span id="callText">Voice Call...</span>
+      <div style="display:flex;gap:6px;">
+        <button id="acceptCallBtn" class="ok" style="display:none;padding:6px 10px;">Answer</button>
+        <button id="hangupBtn" class="danger" style="padding:6px 10px;">Hang Up</button>
+      </div>
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="composer">
+      <input id="fileInput" type="file" style="display:none;" />
+      <button id="attachBtn" class="secondary" title="Send file">📎</button>
+      <input id="msgInput" type="text" placeholder="മെസ്സേജ് ടൈപ്പ് ചെയ്യുക..." />
+      <button id="sendBtn">Send</button>
+    </div>
+    <audio id="remoteAudio" autoplay playsinline></audio>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, query, orderBy, onSnapshot,
+      serverTimestamp, doc, setDoc, onDocSnapshot: _unused, getDoc, updateDoc, deleteDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCvcX2OwCBbNEmHgPinjGCgVCWWK238V6Q",
+      authDomain: "messaging-app-17561.firebaseapp.com",
+      projectId: "messaging-app-17561",
+      storageBucket: "messaging-app-17561.firebasestorage.app",
+      messagingSenderId: "317734510803",
+      appId: "1:317734510803:web:9d02daeb1b7f539059b426",
+      measurementId: "G-GCCTP64K4P"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const ROOM_ID = "ab_private_room";
+
+    const gateScreen = document.getElementById("gateScreen");
+    const loginScreen = document.getElementById("loginScreen");
+    const chatScreen = document.getElementById("chatScreen");
+    const showScreen = (el) => {
+      [gateScreen, loginScreen, chatScreen].forEach(s => s.classList.remove("active"));
+      el.classList.add("active");
+    };
+
+    // 7-tap secret unlock
+    let taps = 0, tapTimer = null;
+    document.getElementById("triangleTap").addEventListener("click", () => {
+      taps++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { taps = 0; document.getElementById("tapHint").textContent = ""; }, 2200);
+      if (taps >= 7) {
+        taps = 0;
+        document.getElementById("tapHint").textContent = "";
+        showScreen(loginScreen);
+      } else {
+        document.getElementById("tapHint").textContent = `Tap ${7 - taps} more time(s)`;
+      }
+    });
+
+    document.getElementById("backGateBtn").addEventListener("click", () => showScreen(gateScreen));
+
+    const partnerInput = document.getElementById("partnerInput");
+    partnerInput.value = localStorage.getItem("ab_partner_name") || "Partner";
+
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+      const email = document.getElementById("emailInput").value.trim();
+      const pass = document.getElementById("passInput").value;
+      const errEl = document.getElementById("loginErr");
+      errEl.textContent = "";
+      try {
+        localStorage.setItem("ab_partner_name", partnerInput.value.trim() || "Partner");
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (e) {
+        errEl.textContent = e.message;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await hangup();
+      await signOut(auth);
+      showScreen(gateScreen);
+    });
+
+    let unsubMsgs = null, unsubCall = null, unsubCandidates = null;
+    const messagesEl = document.getElementById("messages");
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+      if (unsubCall) { unsubCall(); unsubCall = null; }
+      if (unsubCandidates) { unsubCandidates(); unsubCandidates = null; }
+
+      if (!user) return;
+      document.getElementById("peerTitle").textContent = localStorage.getItem("ab_partner_name") || "Partner";
+      document.getElementById("meStatus").textContent = user.email;
+      showScreen(chatScreen);
+
+      const msgsRef = collection(db, "rooms", ROOM_ID, "messages");
+      unsubMsgs = onSnapshot(query(msgsRef, orderBy("createdAt", "asc")), (snap) => {
+        messagesEl.innerHTML = "";
+        snap.forEach((d) => {
+          const m = d.data();
+          const div = document.createElement("div");
+          div.className = "msg " + (m.sender === user.email ? "mine" : "theirs");
+          if (m.fileData && m.fileName) {
+            const a = document.createElement("a");
+            a.href = m.fileData;
+            a.download = m.fileName;
+            a.textContent = `📄 ${m.fileName}`;
+            div.appendChild(a);
+          } else {
+            div.textContent = m.text || "";
+          }
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = m.sender === user.email ? "You" : (localStorage.getItem("ab_partner_name") || "Partner");
+          div.appendChild(meta);
+          messagesEl.appendChild(div);
+        });
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      });
+
+      listenForCalls(user.email);
+    });
+
+    async function sendText() {
+      const user = auth.currentUser;
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!user || !text) return;
+      input.value = "";
+      await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+        sender: user.email,
+        text,
+        createdAt: serverTimestamp()
+      });
+    }
+    document.getElementById("sendBtn").addEventListener("click", sendText);
+    document.getElementById("msgInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendText(); });
+
+    // File share (Firestore base64 up to ~700KB for Spark free tier)
+    const fileInput = document.getElementById("fileInput");
+    document.getElementById("attachBtn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files[0];
+      const user = auth.currentUser;
+      if (!file || !user) return;
+      if (file.size > 700 * 1024) {
+        alert("ഫയൽ 700KB-ൽ താഴെ ആയിരിക്കണം (Free Spark plan).");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+          sender: user.email,
+          fileName: file.name,
+          fileData: reader.result,
+          createdAt: serverTimestamp()
+        });
+        fileInput.value = "";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // WebRTC Voice Call via Firestore signaling
+    const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+    let pc = null, localStream = null;
+    const callDocRef = doc(db, "rooms", ROOM_ID, "call", "active");
+    const callBar = document.getElementById("callBar");
+    const callText = document.getElementById("callText");
+    const acceptCallBtn = document.getElementById("acceptCallBtn");
+
+    async function setupAudio() {
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+      pc.ontrack = (e) => { document.getElementById("remoteAudio").srcObject = e.streams[0]; };
+      pc.onicecandidate = async (e) => {
+        if (e.candidate && auth.currentUser) {
+          await addDoc(collection(db, "rooms", ROOM_ID, "call", "active", "candidates"), {
+            sender: auth.currentUser.email,
+            candidate: e.candidate.toJSON()
+          });
+        }
+      };
+    }
+
+    document.getElementById("callBtn").addEventListener("click", async () => {
+      const user = auth.currentUser;
+      if (!user) return;
+      await setupAudio();
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await setDoc(callDocRef, { caller: user.email, offer, status: "calling" });
+      callBar.classList.add("active");
+      acceptCallBtn.style.display = "none";
+      callText.textContent = "Calling...";
+    });
+
+    function listenForCalls(myEmail) {
+      unsubCall = onSnapshot(callDocRef, async (snap) => {
+        if (!snap.exists()) {
+          callBar.classList.remove("active");
+          return;
+        }
+        const data = snap.data();
+        if (data.status === "calling" && data.caller !== myEmail) {
+          callBar.classList.add("active");
+          acceptCallBtn.style.display = "inline-block";
+          callText.textContent = "Incoming voice call...";
+        } else if (data.status === "answered" && pc && !pc.currentRemoteDescription && data.answer) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          callText.textContent = "On voice call";
+        }
+      });
+
+      unsubCandidates = onSnapshot(collection(db, "rooms", ROOM_ID, "call", "active", "candidates"), async (snap) => {
+        for (const ch of snap.docChanges()) {
+          if (ch.type === "added") {
+            const c = ch.doc.data();
+            if (c.sender !== myEmail && pc && pc.remoteDescription) {
+              try { await pc.addIceCandidate(new RTCIceCandidate(c.candidate)); } catch (_) {}
+            }
+          }
+        }
+      });
+    }
+
+    acceptCallBtn.addEventListener("click", async () => {
+      const snap = await getDoc(callDocRef);
+      if (!snap.exists()) return;
+      await setupAudio();
+      await pc.setRemoteDescription(new RTCSessionDescription(snap.data().offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      await updateDoc(callDocRef, { answer, status: "answered" });
+      acceptCallBtn.style.display = "none";
+      callText.textContent = "On voice call";
+    });
+
+    async function hangup() {
+      if (pc) { pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      try { await deleteDoc(callDocRef); } catch (_) {}
+      callBar.classList.remove("active");
+    }
+    document.getElementById("hangupBtn").addEventListener("click", hangup);
+  </script>
+</body>
+</html>
