@@ -408,11 +408,14 @@
       reader.readAsDataURL(file);
     });
 
-    // WebRTC Voice Call with ICE Candidates + Incoming UI
+    // WebRTC Voice Call with ICE Candidates + Low-Latency Audio + Incoming UI
     const callDocRef = doc(db, "rooms", ROOM_ID, "call", "room");
     const callerIceCol = collection(db, "rooms", ROOM_ID, "call", "room", "callerCandidates");
     const calleeIceCol = collection(db, "rooms", ROOM_ID, "call", "room", "calleeCandidates");
-    const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+    const rtcConfig = {
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+      iceCandidatePoolSize: 4
+    };
 
     function setCallBanner(text) {
       callStatus.textContent = text;
@@ -426,7 +429,15 @@
 
     async function createPeer(isCaller) {
       if (!localStream) {
-        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1
+          },
+          video: false
+        });
       }
       if (!remoteAudio) {
         remoteAudio = new Audio();
