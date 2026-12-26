@@ -13,7 +13,7 @@
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
       --border: #334155;
-      --danger: #f87171;
+      --danger: #ef4444;
       --ok: #34d399;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -71,7 +71,7 @@
     #loginErr {
       margin-top: 12px;
       font-size: 0.86rem;
-      color: var(--danger);
+      color: #f87171;
       min-height: 1.2em;
       white-space: pre-wrap;
       word-break: break-word;
@@ -103,14 +103,26 @@
       background: #334155;
     }
     .btn-call { background: #059669; }
+    .btn-danger { background: var(--danger); }
     #callStatus {
-      padding: 6px 14px;
-      font-size: 0.82rem;
+      padding: 8px 14px;
+      font-size: 0.85rem;
       color: var(--ok);
       background: #0b1324;
       border-bottom: 1px solid var(--border);
       display: none;
     }
+    #incomingBox {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #172554;
+      border-bottom: 1px solid #3b82f6;
+      font-size: 0.9rem;
+    }
+    #incomingBox .actions { display: flex; gap: 8px; }
     #messages {
       flex: 1;
       overflow-y: auto;
@@ -142,7 +154,7 @@
   </style>
 </head>
 <body>
-  <!-- 1. Login & Partner Name (Direct entry, lock removed) -->
+  <!-- 1. Login & Partner Name -->
   <section id="loginScreen" class="screen active">
     <div class="login-card">
       <h1>AB Connect Login</h1>
@@ -169,12 +181,22 @@
       <div class="topbar-title" id="chatHeader">AB Connect</div>
       <div class="topbar-actions">
         <button id="voiceBtn" class="btn-sm btn-call" type="button">Voice Call</button>
-        <button id="hangupBtn" class="btn-sm" type="button" style="display:none;">End</button>
+        <button id="hangupBtn" class="btn-sm btn-danger" type="button" style="display:none;">End</button>
         <button id="signOutBtn" class="btn-sm" type="button">Sign Out</button>
       </div>
     </div>
+
+    <div id="incomingBox">
+      <span id="incomingText">Incoming voice call...</span>
+      <div class="actions">
+        <button id="acceptCallBtn" class="btn-sm btn-call" type="button">Accept</button>
+        <button id="declineCallBtn" class="btn-sm btn-danger" type="button">Decline</button>
+      </div>
+    </div>
+
     <div id="callStatus"></div>
     <div id="messages"></div>
+
     <form id="msgForm" class="composer">
       <input id="fileInput" type="file" style="display:none;" />
       <button id="attachBtn" type="button">File</button>
@@ -203,6 +225,8 @@
       getFirestore,
       collection,
       addDoc,
+      getDocs,
+      deleteDoc,
       query,
       orderBy,
       limit,
@@ -244,12 +268,19 @@
     const voiceBtn = document.getElementById("voiceBtn");
     const hangupBtn = document.getElementById("hangupBtn");
     const callStatus = document.getElementById("callStatus");
+    const incomingBox = document.getElementById("incomingBox");
+    const incomingText = document.getElementById("incomingText");
+    const acceptCallBtn = document.getElementById("acceptCallBtn");
+    const declineCallBtn = document.getElementById("declineCallBtn");
 
     let unsubMsgs = null;
     let unsubCall = null;
+    let unsubRemoteIce = null;
     let pc = null;
     let localStream = null;
     let remoteAudio = null;
+    let latestCallData = null;
+    let remoteIceQueue = [];
 
     function showScreen(which) {
       loginScreen.classList.toggle("active", which === "login");
@@ -261,17 +292,14 @@
       const email = emailInput.value.trim();
       const password = passwordInput.value;
       const partner = partnerInput.value.trim() || "Partner";
-
       if (!email || !password) {
         loginErr.textContent = "Email-ഉം Password-ഉം നൽകുക.";
         return;
       }
-
       localStorage.setItem("ab_partner_name", partner);
       signInBtn.disabled = true;
       signInBtn.textContent = "Signing in...";
       loginErr.textContent = "";
-
       try {
         await signInWithEmailAndPassword(auth, email, password);
       } catch (err) {
@@ -283,7 +311,7 @@
     });
 
     signOutBtn.addEventListener("click", async () => {
-      cleanupCall();
+      await cleanupCall(false);
       if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
       await signOut(auth);
     });
@@ -298,6 +326,7 @@
       } else {
         if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
         if (unsubCall) { unsubCall(); unsubCall = null; }
+        if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
         showScreen("login");
       }
     });
@@ -379,8 +408,10 @@
       reader.readAsDataURL(file);
     });
 
-    // Basic WebRTC Voice Signaling via Firestore
+    // WebRTC Voice Call with ICE Candidates + Incoming UI
     const callDocRef = doc(db, "rooms", ROOM_ID, "call", "room");
+    const callerIceCol = collection(db, "rooms", ROOM_ID, "call", "room", "callerCandidates");
+    const calleeIceCol = collection(db, "rooms", ROOM_ID, "call", "room", "calleeCandidates");
     const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 
     function setCallBanner(text) {
@@ -388,7 +419,12 @@
       callStatus.style.display = text ? "block" : "none";
     }
 
-    async function ensureMic() {
+    async function clearSubcollection(colRef) {
+      const snap = await getDocs(colRef);
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+    }
+
+    async function createPeer(isCaller) {
       if (!localStream) {
         localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
       }
@@ -397,21 +433,69 @@
         remoteAudio.autoplay = true;
       }
       pc = new RTCPeerConnection(rtcConfig);
+      remoteIceQueue = [];
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
-      pc.ontrack = (ev) => { remoteAudio.srcObject = ev.streams[0]; };
+      pc.ontrack = (ev) => {
+        remoteAudio.srcObject = ev.streams[0];
+      };
+      const targetIceCol = isCaller ? callerIceCol : calleeIceCol;
+      pc.onicecandidate = async (ev) => {
+        if (ev.candidate) {
+          await addDoc(targetIceCol, ev.candidate.toJSON());
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        if (pc?.connectionState === "connected") {
+          setCallBanner("Voice call connected");
+        } else if (pc?.connectionState === "failed" || pc?.connectionState === "disconnected") {
+          setCallBanner("Call disconnected");
+        }
+      };
+    }
+
+    function watchRemoteIce(isCaller) {
+      if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
+      const remoteCol = isCaller ? calleeIceCol : callerIceCol;
+      const seen = new Set();
+      unsubRemoteIce = onSnapshot(remoteCol, async (snap) => {
+        for (const change of snap.docChanges()) {
+          if (change.type !== "added" || seen.has(change.doc.id)) continue;
+          seen.add(change.doc.id);
+          const cand = new RTCIceCandidate(change.doc.data());
+          if (pc && pc.remoteDescription) {
+            await pc.addIceCandidate(cand).catch(() => {});
+          } else {
+            remoteIceQueue.push(cand);
+          }
+        }
+      });
+    }
+
+    async function flushRemoteIce() {
+      if (!pc || !pc.remoteDescription) return;
+      while (remoteIceQueue.length > 0) {
+        const cand = remoteIceQueue.shift();
+        await pc.addIceCandidate(cand).catch(() => {});
+      }
     }
 
     voiceBtn.addEventListener("click", async () => {
       try {
-        await ensureMic();
+        await clearSubcollection(callerIceCol);
+        await clearSubcollection(calleeIceCol);
+        await createPeer(true);
+        watchRemoteIce(true);
+
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         await setDoc(callDocRef, {
           caller: auth.currentUser.email,
           offer: { type: offer.type, sdp: offer.sdp },
           answer: null,
+          status: "ringing",
           updatedAt: Date.now()
         });
+
         voiceBtn.style.display = "none";
         hangupBtn.style.display = "inline-block";
         setCallBanner("Calling...");
@@ -420,50 +504,85 @@
       }
     });
 
+    acceptCallBtn.addEventListener("click", async () => {
+      if (!latestCallData?.offer) return;
+      try {
+        incomingBox.style.display = "none";
+        await createPeer(false);
+        watchRemoteIce(false);
+
+        await pc.setRemoteDescription(new RTCSessionDescription(latestCallData.offer));
+        await flushRemoteIce();
+
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await setDoc(callDocRef, {
+          ...latestCallData,
+          answer: { type: answer.type, sdp: answer.sdp },
+          status: "connected"
+        });
+
+        voiceBtn.style.display = "none";
+        hangupBtn.style.display = "inline-block";
+        setCallBanner("Voice call connected");
+      } catch (err) {
+        setCallBanner("Accept error: " + err.message);
+      }
+    });
+
+    declineCallBtn.addEventListener("click", async () => {
+      incomingBox.style.display = "none";
+      await cleanupCall(true);
+    });
+
     function listenCall(myEmail) {
       if (unsubCall) unsubCall();
       unsubCall = onSnapshot(callDocRef, async (snap) => {
-        if (!snap.exists()) return;
-        const data = snap.data();
-        if (!data.offer) {
-          setCallBanner("");
+        if (!snap.exists()) {
+          incomingBox.style.display = "none";
           return;
         }
+        const data = snap.data();
+        latestCallData = data;
+
+        if (!data.offer || data.status === "ended") {
+          incomingBox.style.display = "none";
+          if (!pc) setCallBanner("");
+          return;
+        }
+
         if (data.caller !== myEmail && !data.answer && !pc) {
-          try {
-            await ensureMic();
-            await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
-            const answer = await pc.createAnswer();
-            await pc.setLocalDescription(answer);
-            await setDoc(callDocRef, {
-              ...data,
-              answer: { type: answer.type, sdp: answer.sdp }
-            });
-            voiceBtn.style.display = "none";
-            hangupBtn.style.display = "inline-block";
-            setCallBanner("Voice call connected");
-          } catch (err) {
-            setCallBanner("Answer error: " + err.message);
-          }
+          incomingText.textContent = `Incoming call from ${data.caller}`;
+          incomingBox.style.display = "flex";
         } else if (data.caller === myEmail && data.answer && pc && !pc.currentRemoteDescription) {
+          incomingBox.style.display = "none";
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          await flushRemoteIce();
           setCallBanner("Voice call connected");
         }
       });
     }
 
-    async function cleanupCall() {
+    async function cleanupCall(resetDoc = true) {
+      if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
       if (pc) { pc.close(); pc = null; }
       if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+      remoteIceQueue = [];
+      incomingBox.style.display = "none";
       voiceBtn.style.display = "inline-block";
       hangupBtn.style.display = "none";
       setCallBanner("");
-      try {
-        if (auth.currentUser) await setDoc(callDocRef, { offer: null, answer: null });
-      } catch (_) {}
+
+      if (resetDoc && auth.currentUser) {
+        try {
+          await setDoc(callDocRef, { offer: null, answer: null, status: "ended", updatedAt: Date.now() });
+          await clearSubcollection(callerIceCol);
+          await clearSubcollection(calleeIceCol);
+        } catch (_) {}
+      }
     }
 
-    hangupBtn.addEventListener("click", cleanupCall);
+    hangupBtn.addEventListener("click", () => cleanupCall(true));
   </script>
 </body>
 </html>
