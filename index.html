@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=3.1" />
+  <link rel="manifest" href="./manifest.json?v=3.2" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -226,7 +226,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Auto-Delete Chat • Fullscreen Video • P2P Files</div>
+        <div class="subtitle">24h Auto-Clear Chat • Fullscreen Video • P2P Files</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -258,7 +258,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v3.1 • Mob No: 6000085522</div>
+        <div class="footer-note">Build v3.2 • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -280,7 +280,7 @@
       </div>
 
       <div class="theme-bar">
-        <span>Auto-Clean Relay</span>
+        <span>Auto-Clear: 24h</span>
         <div class="theme-pills">
           <button class="theme-pill active" type="button" data-theme="ocean">Ocean</button>
           <button class="theme-pill" type="button" data-theme="emerald">Emerald</button>
@@ -365,6 +365,7 @@
     const db = getFirestore(app);
 
     const ROOM_ID = "ab-private-room";
+    const TTL_24H_MS = 24 * 60 * 60 * 1000;
     const MAX_P2P_FILE_BYTES = 2 * 1024 * 1024;
     const CALL_START_TS = Date.now();
     const VALID_THEMES = ["ocean", "emerald", "sunset", "violet"];
@@ -433,13 +434,100 @@
     const declineCallBtn = document.getElementById("declineCallBtn");
 
     let unsubMsgs = null, unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
-    let presenceTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null;
+    let presenceTimer = null, purgeTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null;
     let pc = null, dataChannel = null, localStream = null, remoteStream = null, ringCtx = null;
     let latestCallData = null, remoteIceQueue = [];
     let isMuted = false, camOff = false, speakerBoost = false, callBusy = false, videoSwapped = false;
     let activeCallId = null, activeCallMode = "audio", callSeconds = 0, facingMode = "user";
-    const seenDocIds = new Set();
+    const markedSeenIds = new Set();
+    let cachedDocs = [];
     let p2pFiles = [];
+
+    function localStoreKey(email) {
+      return `ab_msgs_24h_${(email || "default").replace(/[^a-zA-Z0-9]/g, "_")}`;
+    }
+
+    function readLocalCache(email) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(localStoreKey(email)) || "[]");
+        const cutoff = Date.now() - TTL_24H_MS;
+        const fresh = Array.isArray(raw) ? raw.filter((m) => (m.createdAtMs || 0) >= cutoff) : [];
+        localStorage.setItem(localStoreKey(email), JSON.stringify(fresh));
+        return fresh;
+      } catch (_) { return []; }
+    }
+
+    function writeLocalCache(email, items) {
+      try {
+        const cutoff = Date.now() - TTL_24H_MS;
+        const fresh = items.filter((m) => (m.createdAtMs || 0) >= cutoff).slice(-120);
+        localStorage.setItem(localStoreKey(email), JSON.stringify(fresh));
+      } catch (_) {}
+    }
+
+    function purgeExpiredLocalAndServer(myEmail) {
+      const cutoff = Date.now() - TTL_24H_MS;
+      const freshLocal = readLocalCache(myEmail);
+      cachedDocs = cachedDocs.filter((d) => (d.createdAtMs || 0) >= cutoff);
+      p2pFiles = p2pFiles.filter((f) => (f.createdAtMs || 0) >= cutoff);
+      renderMessages(myEmail, freshLocal);
+
+      getDocs(collection(db, "rooms", ROOM_ID, "messages"))
+        .then((snap) => {
+          snap.forEach((d) => {
+            const data = d.data();
+            const ts = data.createdAtMs || (data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now());
+            if (ts < cutoff) deleteDoc(d.ref).catch(() => {});
+          });
+        })
+        .catch(() => {});
+    }
+
+    function renderMessages(myEmail, fallbackLocal = []) {
+      const cutoff = Date.now() - TTL_24H_MS;
+      const list = cachedDocs.length > 0 ? cachedDocs : fallbackLocal.filter((m) => (m.createdAtMs || 0) >= cutoff);
+      const frag = document.createDocumentFragment();
+
+      list.forEach((m) => {
+        const isMine = m.sender === myEmail;
+        const div = document.createElement("div");
+        div.className = "msg" + (isMine ? " mine" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = m.sender || "";
+        div.appendChild(meta);
+
+        if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
+        if (isMine) {
+          const receipt = document.createElement("div");
+          const isSeen = Boolean(m.readAt);
+          receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
+          receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
+          div.appendChild(receipt);
+        }
+        frag.appendChild(div);
+      });
+
+      p2pFiles.filter((f) => (f.createdAtMs || 0) >= cutoff).forEach((f) => {
+        const isMine = f.sender === myEmail;
+        const div = document.createElement("div");
+        div.className = "msg" + (isMine ? " mine" : "");
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = `${f.sender} • P2P File`;
+        div.appendChild(meta);
+        const link = document.createElement("a");
+        link.href = f.fileData; link.download = f.fileName;
+        link.textContent = `📎 ${f.fileName}`;
+        link.style.color = "#e2e8f0";
+        div.appendChild(link);
+        frag.appendChild(div);
+      });
+
+      messagesEl.replaceChildren(frag);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
 
     function playRingTone() {
       try {
@@ -494,7 +582,8 @@
       [unsubMsgs, unsubCall, unsubRemoteIce, unsubPresence].forEach((fn) => { if (fn) fn(); });
       unsubMsgs = unsubCall = unsubRemoteIce = unsubPresence = null;
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
-      seenDocIds.clear();
+      if (purgeTimer) { clearInterval(purgeTimer); purgeTimer = null; }
+      markedSeenIds.clear();
     }
 
     function startPresence(email) {
@@ -562,10 +651,7 @@
       localVideo.classList.toggle("no-mirror", facingMode !== "user");
     }
 
-    localVideo.addEventListener("click", () => {
-      videoSwapped = !videoSwapped;
-      applyVideoLayout();
-    });
+    localVideo.addEventListener("click", () => { videoSwapped = !videoSwapped; applyVideoLayout(); });
 
     function showCallDock(stateText, mode) {
       stopRingAlert();
@@ -583,22 +669,15 @@
 
     function exitFullscreenSafe() {
       videoStage.classList.remove("pseudo-fullscreen");
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     }
 
     fsBtn.addEventListener("click", async () => {
-      if (videoStage.classList.contains("pseudo-fullscreen") || document.fullscreenElement) {
-        exitFullscreenSafe();
-        return;
-      }
+      if (videoStage.classList.contains("pseudo-fullscreen") || document.fullscreenElement) { exitFullscreenSafe(); return; }
       try {
         if (videoStage.requestFullscreen) await videoStage.requestFullscreen();
         else videoStage.classList.add("pseudo-fullscreen");
-      } catch (_) {
-        videoStage.classList.add("pseudo-fullscreen");
-      }
+      } catch (_) { videoStage.classList.add("pseudo-fullscreen"); }
       remoteVideo.play().catch(() => {});
     });
     fsExitBtn.addEventListener("click", exitFullscreenSafe);
@@ -643,86 +722,60 @@
         peerTitle.textContent = localStorage.getItem("ab_partner_name") || "Partner";
         userSub.textContent = user.email;
         showScreen("chat");
+        const localItems = readLocalCache(user.email);
+        cachedDocs = localItems;
+        renderMessages(user.email, localItems);
         subscribeMessages(user.email);
         listenCall(user.email);
         startPresence(user.email);
+        purgeTimer = setInterval(() => purgeExpiredLocalAndServer(user.email), 300000);
       } else { detachListeners(); latestCallData = null; showScreen("login"); }
     });
 
-    function renderAllMessages(firestoreDocs, myEmail) {
-      const frag = document.createDocumentFragment();
-      firestoreDocs.forEach((d) => {
-        const m = d.data;
-        const isMine = m.sender === myEmail;
-        const div = document.createElement("div");
-        div.className = "msg" + (isMine ? " mine" : "");
-
-        const meta = document.createElement("div");
-        meta.className = "msg-meta";
-        meta.textContent = m.sender || "";
-        div.appendChild(meta);
-
-        if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
-        if (isMine) {
-          const receipt = document.createElement("div");
-          const isSeen = Boolean(m.readAt);
-          receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
-          receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
-          div.appendChild(receipt);
-        }
-        frag.appendChild(div);
-      });
-
-      p2pFiles.forEach((f) => {
-        const isMine = f.sender === myEmail;
-        const div = document.createElement("div");
-        div.className = "msg" + (isMine ? " mine" : "");
-        const meta = document.createElement("div");
-        meta.className = "msg-meta";
-        meta.textContent = `${f.sender} • P2P File`;
-        div.appendChild(meta);
-        const link = document.createElement("a");
-        link.href = f.fileData; link.download = f.fileName;
-        link.textContent = `📎 ${f.fileName}`;
-        link.style.color = "#e2e8f0";
-        div.appendChild(link);
-        frag.appendChild(div);
-      });
-
-      messagesEl.replaceChildren(frag);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    let cachedDocs = [];
     function subscribeMessages(myEmail) {
       if (unsubMsgs) unsubMsgs();
       const q = query(collection(db, "rooms", ROOM_ID, "messages"), orderBy("createdAt", "asc"), limit(100));
       unsubMsgs = onSnapshot(q, (snap) => {
-        cachedDocs = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
-        renderAllMessages(cachedDocs, myEmail);
+        const cutoff = Date.now() - TTL_24H_MS;
+        const docs = [];
+        snap.forEach((d) => {
+          const m = d.data();
+          const ts = m.createdAtMs || (m.createdAt?.toMillis ? m.createdAt.toMillis() : Date.now());
+          if (ts < cutoff) {
+            deleteDoc(d.ref).catch(() => {});
+            return;
+          }
+          docs.push({ id: d.id, sender: m.sender || "", text: m.text || "", readAt: m.readAt || null, createdAtMs: ts });
+        });
+        cachedDocs = docs;
+        writeLocalCache(myEmail, docs);
+        renderMessages(myEmail, docs);
 
         snap.docChanges().forEach(async (ch) => {
           const d = ch.doc;
           const m = d.data();
-          if (m.sender !== myEmail && !m.readAt && !seenDocIds.has(d.id)) {
-            seenDocIds.add(d.id);
-            try {
-              await updateDoc(doc(db, "rooms", ROOM_ID, "messages", d.id), { readAt: Date.now(), readBy: myEmail });
-              // Zero-storage auto-delete after peer sees it
-              setTimeout(() => { deleteDoc(doc(db, "rooms", ROOM_ID, "messages", d.id)).catch(() => {}); }, 2500);
-            } catch (_) {}
+          if (m.sender !== myEmail && !m.readAt && !markedSeenIds.has(d.id)) {
+            markedSeenIds.add(d.id);
+            updateDoc(doc(db, "rooms", ROOM_ID, "messages", d.id), { readAt: Date.now(), readBy: myEmail })
+              .catch(() => { markedSeenIds.delete(d.id); });
           }
         });
-      }, (err) => { messagesEl.innerHTML = `<div class="msg">Chat error: ${err.message}</div>`; });
+      }, (err) => {
+        userSub.textContent = "Chat sync: " + (err.code || err.message);
+        renderMessages(myEmail, readLocalCache(myEmail));
+      });
     }
 
     clearChatBtn.addEventListener("click", async () => {
+      const myEmail = auth.currentUser?.email || "";
+      cachedDocs = [];
       p2pFiles = [];
+      writeLocalCache(myEmail, []);
+      renderMessages(myEmail, []);
       try {
         const snap = await getDocs(collection(db, "rooms", ROOM_ID, "messages"));
         await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
       } catch (_) {}
-      renderAllMessages([], auth.currentUser?.email || "");
     });
 
     msgForm.addEventListener("submit", async (e) => {
@@ -731,11 +784,19 @@
       const text = msgInput.value.trim();
       if (!user || !text) return;
       msgInput.value = "";
+      const nowMs = Date.now();
+      const tempItem = { id: "local-" + nowMs, sender: user.email, text, readAt: null, createdAtMs: nowMs };
+      cachedDocs = [...cachedDocs, tempItem];
+      writeLocalCache(user.email, cachedDocs);
+      renderMessages(user.email, cachedDocs);
+
       try {
         await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-          sender: user.email, text, createdAt: serverTimestamp(), readAt: null, readBy: null
+          sender: user.email, text, createdAt: serverTimestamp(), createdAtMs: nowMs, readAt: null, readBy: null
         });
-      } catch (err) { userSub.textContent = "Send failed: " + err.message; }
+      } catch (err) {
+        userSub.textContent = "Send failed: " + (err.code || err.message);
+      }
     });
 
     function bindDataChannel(dc) {
@@ -744,8 +805,8 @@
         try {
           const payload = JSON.parse(ev.data);
           if (payload.type === "file" && payload.fileData && payload.fileName) {
-            p2pFiles.push(payload);
-            renderAllMessages(cachedDocs, auth.currentUser?.email || "");
+            p2pFiles.push({ ...payload, createdAtMs: Date.now() });
+            renderMessages(auth.currentUser?.email || "", cachedDocs);
           }
         } catch (_) {}
       };
@@ -759,9 +820,9 @@
       if (file.size > MAX_P2P_FILE_BYTES) { alert("P2P ഫയൽ 2MB-ൽ താഴെ ആയിരിക്കണം."); fileInput.value = ""; return; }
       const reader = new FileReader();
       reader.onload = () => {
-        const payload = { type: "file", sender: user.email, fileName: file.name, fileData: reader.result };
+        const payload = { type: "file", sender: user.email, fileName: file.name, fileData: reader.result, createdAtMs: Date.now() };
         p2pFiles.push(payload);
-        renderAllMessages(cachedDocs, user.email);
+        renderMessages(user.email, cachedDocs);
         if (dataChannel && dataChannel.readyState === "open") {
           dataChannel.send(JSON.stringify(payload));
         } else {
@@ -794,19 +855,10 @@
     }
 
     async function acquireMedia(mode) {
-      const audioConstraints = {
-        echoCancellation: true, noiseSuppression: true, autoGainControl: true,
-        channelCount: 1, sampleRate: 48000
-      };
+      const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
       if (mode === "video") {
         try {
-          return {
-            stream: await navigator.mediaDevices.getUserMedia({
-              audio: audioConstraints,
-              video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } }
-            }),
-            resolvedMode: "video"
-          };
+          return { stream: await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } } }), resolvedMode: "video" };
         } catch (_) {
           return { stream: await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false }), resolvedMode: "audio" };
         }
@@ -822,7 +874,6 @@
         localStream = acquired.stream;
         resolvedMode = acquired.resolvedMode;
       }
-
       remoteStream = new MediaStream();
       remoteVideo.muted = false;
       applyVideoLayout();
@@ -842,9 +893,7 @@
       };
 
       const targetIceCol = isCaller ? callerIceCol : calleeIceCol;
-      pc.onicecandidate = (ev) => {
-        if (ev.candidate && pc && pc.signalingState !== "closed") addDoc(targetIceCol, ev.candidate.toJSON()).catch(() => {});
-      };
+      pc.onicecandidate = (ev) => { if (ev.candidate && pc && pc.signalingState !== "closed") addDoc(targetIceCol, ev.candidate.toJSON()).catch(() => {}); };
 
       pc.oniceconnectionstatechange = async () => {
         if (!pc) return;
@@ -871,7 +920,6 @@
           }, 4000);
         } else if (st === "failed") { clearDisconnectTimer(); await cleanupCall(true); }
       };
-
       return resolvedMode;
     }
 
