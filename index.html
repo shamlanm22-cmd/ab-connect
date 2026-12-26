@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3b82f6" />
+  <link rel="manifest" href="./manifest.json?v=2.2" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -63,7 +65,6 @@
     .screen.active { display: flex; animation: fadeIn 0.16s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* Login */
     #loginScreen { justify-content: center; padding: 20px; overflow-y: auto; }
     .login-box {
       background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
@@ -92,23 +93,16 @@
 
     label { display: block; font-size: 0.78rem; color: var(--muted); margin: 10px 0 4px; }
 
-    /* 3D Golden-bordered Inputs */
     input {
       width: 100%; padding: 11px 14px; border-radius: 14px;
       border: 1.6px solid var(--gold-border);
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.42) 100%);
       color: var(--text); font-size: 0.94rem; outline: none;
-      box-shadow:
-        inset 0 2px 5px rgba(0, 0, 0, 0.55),
-        0 4px 0 rgba(120, 88, 12, 0.65),
-        0 8px 18px rgba(0, 0, 0, 0.42);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 4px 0 rgba(120, 88, 12, 0.65), 0 8px 18px rgba(0, 0, 0, 0.42);
     }
     input:focus {
       border-color: var(--gold-bright);
-      box-shadow:
-        inset 0 2px 5px rgba(0, 0, 0, 0.48),
-        0 5px 0 rgba(146, 108, 16, 0.8),
-        0 10px 22px var(--gold-glow);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.48), 0 5px 0 rgba(146, 108, 16, 0.8), 0 10px 22px var(--gold-glow);
     }
 
     .details-box {
@@ -127,7 +121,6 @@
     #loginErr { margin-top: 10px; font-size: 0.83rem; color: #fca5a5; min-height: 1.2em; white-space: pre-wrap; }
     .footer-note { margin-top: 14px; text-align: center; font-size: 0.75rem; color: var(--muted); }
 
-    /* Topbar */
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 11px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
@@ -145,7 +138,6 @@
     .pill-call { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; }
     .pill-end { background: linear-gradient(135deg, #ef4444, #dc2626); border-color: transparent; }
 
-    /* Theme Bar */
     .theme-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 14px; background: rgba(0, 0, 0, 0.22); border-bottom: 1px solid var(--border);
@@ -159,7 +151,6 @@
     }
     .theme-pill.active { background: var(--accent); border-color: transparent; }
 
-    /* Call UI */
     #incomingBox {
       display: none; margin: 10px 12px 0; padding: 12px 14px; border-radius: 20px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
@@ -187,7 +178,6 @@
     .dial-spk { background: #1e3a8a; }
     .dial-end { background: linear-gradient(135deg, #ef4444, #dc2626); }
 
-    /* Messages */
     #messages {
       flex: 1; overflow-y: auto; padding: 14px 12px;
       display: flex; flex-direction: column; gap: 12px;
@@ -205,8 +195,8 @@
     }
     .msg:not(.mine) { border-bottom-left-radius: 6px; }
     .msg-meta { font-size: 0.7rem; color: var(--gold-bright); margin-bottom: 3px; }
+    .msg-receipt { font-size: 0.68rem; opacity: 0.85; margin-top: 4px; text-align: right; color: #dbeafe; }
 
-    /* Composer */
     .composer {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
       background: var(--surface); border-top: 1px solid var(--border);
@@ -221,12 +211,11 @@
 </head>
 <body data-theme="ocean">
   <div class="phone-frame">
-    <!-- Login -->
     <section id="loginScreen" class="screen active">
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Low-Latency Voice • Presence • 3D Gold UI</div>
+        <div class="subtitle">Ring Alert • Read Receipts • 3D Gold UI</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -258,11 +247,10 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v2.1 • Mob No: 6000085522</div>
+        <div class="footer-note">Build v2.2 • Mob No: 6000085522</div>
       </div>
     </section>
 
-    <!-- Chat + Call -->
     <section id="chatScreen" class="screen">
       <div class="topbar">
         <div class="peer-info">
@@ -335,7 +323,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, getDocs, deleteDoc,
+      getFirestore, collection, addDoc, getDocs, deleteDoc, updateDoc,
       query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -410,17 +398,43 @@
     const declineCallBtn = document.getElementById("declineCallBtn");
 
     let unsubMsgs = null, unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
-    let presenceTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null;
-    let pc = null, localStream = null, remoteAudio = null;
+    let presenceTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null;
+    let pc = null, localStream = null, remoteAudio = null, ringCtx = null;
     let latestCallData = null, remoteIceQueue = [];
     let isMuted = false, speakerBoost = false, callBusy = false, activeCallId = null, callSeconds = 0;
     let scrollRaf = null;
 
+    function playRingTone() {
+      try {
+        if (!ringCtx) ringCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ringCtx.createOscillator();
+        const gain = ringCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(740, ringCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, ringCtx.currentTime);
+        osc.connect(gain); gain.connect(ringCtx.destination);
+        osc.start();
+        osc.stop(ringCtx.currentTime + 0.35);
+      } catch (_) {}
+    }
+
+    function startRingAlert() {
+      stopRingAlert();
+      if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+      playRingTone();
+      ringInterval = setInterval(() => {
+        if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+        playRingTone();
+      }, 1800);
+    }
+
+    function stopRingAlert() {
+      if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
+      if (navigator.vibrate) navigator.vibrate(0);
+    }
+
     function buildRtcConfig() {
-      const servers = [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" }
-      ];
+      const servers = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
       const turnUrl = (localStorage.getItem("ab_turn_url") || "").trim();
       if (turnUrl) {
         const entry = { urls: turnUrl };
@@ -439,6 +453,7 @@
     }
 
     function detachListeners() {
+      stopRingAlert();
       [unsubMsgs, unsubCall, unsubRemoteIce, unsubPresence].forEach((fn) => { if (fn) fn(); });
       unsubMsgs = unsubCall = unsubRemoteIce = unsubPresence = null;
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
@@ -456,9 +471,7 @@
         let peerOnline = false;
         snap.forEach((d) => {
           const data = d.data();
-          if (data.email && data.email !== email && now - (data.lastSeen || 0) < 60000) {
-            peerOnline = true;
-          }
+          if (data.email && data.email !== email && now - (data.lastSeen || 0) < 60000) peerOnline = true;
         });
         presenceDot.classList.toggle("online", peerOnline);
         userSub.textContent = peerOnline ? `${email} • Online` : `${email} • Offline`;
@@ -493,12 +506,8 @@
           const stats = await pc.getStats();
           let rttMs = null, lost = 0;
           stats.forEach((rep) => {
-            if (rep.type === "candidate-pair" && rep.nominated && typeof rep.currentRoundTripTime === "number") {
-              rttMs = Math.round(rep.currentRoundTripTime * 1000);
-            }
-            if (rep.type === "remote-inbound-rtp" && typeof rep.packetsLost === "number") {
-              lost = rep.packetsLost;
-            }
+            if (rep.type === "candidate-pair" && rep.nominated && typeof rep.currentRoundTripTime === "number") rttMs = Math.round(rep.currentRoundTripTime * 1000);
+            if (rep.type === "remote-inbound-rtp" && typeof rep.packetsLost === "number") lost = rep.packetsLost;
           });
           callStats.textContent = `ICE: ${pc.iceConnectionState}${rttMs !== null ? ` • RTT ${rttMs}ms` : ""} • Loss ${lost}`;
         } catch (_) {}
@@ -506,6 +515,7 @@
     }
 
     function showCallDock(stateText) {
+      stopRingAlert();
       callStateText.textContent = stateText;
       callDock.style.display = "block";
       voiceBtn.style.display = "none";
@@ -537,9 +547,7 @@
       finally { signInBtn.disabled = false; signInBtn.textContent = "Sign In"; }
     });
 
-    signOutBtn.addEventListener("click", async () => {
-      await cleanupCall(false); detachListeners(); await signOut(auth);
-    });
+    signOutBtn.addEventListener("click", async () => { await cleanupCall(false); detachListeners(); await signOut(auth); });
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
@@ -549,9 +557,7 @@
         subscribeMessages(user.email);
         listenCall(user.email);
         startPresence(user.email);
-      } else {
-        detachListeners(); latestCallData = null; showScreen("login");
-      }
+      } else { detachListeners(); latestCallData = null; showScreen("login"); }
     });
 
     function scheduleScrollBottom() {
@@ -566,12 +572,17 @@
         const frag = document.createDocumentFragment();
         snap.forEach((d) => {
           const m = d.data();
+          if (m.sender && m.sender !== myEmail && !m.readAt) {
+            updateDoc(doc(db, "rooms", ROOM_ID, "messages", d.id), { readAt: Date.now() }).catch(() => {});
+          }
+
           const div = document.createElement("div");
           div.className = "msg" + (m.sender === myEmail ? " mine" : "");
           const meta = document.createElement("div");
           meta.className = "msg-meta";
           meta.textContent = m.sender || "";
           div.appendChild(meta);
+
           if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
           if (typeof m.fileData === "string" && m.fileData.startsWith("data:") && m.fileName) {
             const link = document.createElement("a");
@@ -579,6 +590,13 @@
             link.textContent = `📎 ${m.fileName}`;
             link.style.color = "#e2e8f0"; link.style.display = "inline-block"; link.style.marginTop = "4px";
             div.appendChild(link);
+          }
+
+          if (m.sender === myEmail) {
+            const receipt = document.createElement("div");
+            receipt.className = "msg-receipt";
+            receipt.textContent = m.readAt ? "✓✓ Seen" : "✓ Sent";
+            div.appendChild(receipt);
           }
           frag.appendChild(div);
         });
@@ -593,8 +611,11 @@
       const text = msgInput.value.trim();
       if (!user || !text) return;
       msgInput.value = "";
-      try { await addDoc(collection(db, "rooms", ROOM_ID, "messages"), { sender: user.email, text, createdAt: serverTimestamp() }); }
-      catch (err) { userSub.textContent = "Send failed: " + err.message; }
+      try {
+        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+          sender: user.email, text, createdAt: serverTimestamp(), readAt: null
+        });
+      } catch (err) { userSub.textContent = "Send failed: " + err.message; }
     });
 
     attachBtn.addEventListener("click", () => fileInput.click());
@@ -607,7 +628,7 @@
       reader.onload = async () => {
         try {
           await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-            sender: user.email, fileName: file.name, fileData: reader.result, createdAt: serverTimestamp()
+            sender: user.email, fileName: file.name, fileData: reader.result, createdAt: serverTimestamp(), readAt: null
           });
         } catch (err) { userSub.textContent = "File upload failed: " + err.message; }
         finally { fileInput.value = ""; }
@@ -651,8 +672,7 @@
         const st = pc.iceConnectionState;
         callStats.textContent = `ICE: ${st}`;
         if (st === "connected" || st === "completed") {
-          clearDisconnectTimer();
-          callStateText.textContent = "Connected";
+          clearDisconnectTimer(); callStateText.textContent = "Connected";
           if (!timerInterval) startCallTimer();
         } else if (st === "disconnected") {
           callStateText.textContent = "Reconnecting...";
@@ -667,10 +687,7 @@
               }
             } catch (_) {}
           }, 4000);
-        } else if (st === "failed") {
-          clearDisconnectTimer();
-          await cleanupCall(true);
-        }
+        } else if (st === "failed") { clearDisconnectTimer(); await cleanupCall(true); }
       };
     }
 
@@ -697,8 +714,7 @@
     voiceBtn.addEventListener("click", async () => {
       if (callBusy || !auth.currentUser) return;
       if (latestCallData && latestCallData.status === "ringing" && latestCallData.caller !== auth.currentUser.email) {
-        userSub.textContent = "Incoming call — tap Accept";
-        return;
+        userSub.textContent = "Incoming call — tap Accept"; return;
       }
       callBusy = true;
       try {
@@ -718,10 +734,8 @@
           status: "ringing", updatedAt: Date.now()
         });
         showCallDock("Calling...");
-      } catch (err) {
-        await cleanupCall(false);
-        userSub.textContent = "Call error: " + err.message;
-      } finally { callBusy = false; }
+      } catch (err) { await cleanupCall(false); userSub.textContent = "Call error: " + err.message; }
+      finally { callBusy = false; }
     });
 
     acceptCallBtn.addEventListener("click", async () => {
@@ -742,12 +756,9 @@
           ...latestCallData, answer: { type: answer.type, sdp: answer.sdp },
           status: "connected", updatedAt: Date.now()
         });
-        showCallDock("Connected");
-        startCallTimer();
-      } catch (err) {
-        await cleanupCall(false);
-        userSub.textContent = "Accept error: " + err.message;
-      } finally { callBusy = false; }
+        showCallDock("Connected"); startCallTimer();
+      } catch (err) { await cleanupCall(false); userSub.textContent = "Accept error: " + err.message; }
+      finally { callBusy = false; }
     });
 
     declineCallBtn.addEventListener("click", async () => { incomingBox.style.display = "none"; await cleanupCall(true); });
@@ -778,12 +789,12 @@
     function listenCall(myEmail) {
       if (unsubCall) unsubCall();
       unsubCall = onSnapshot(callDocRef, async (snap) => {
-        if (!snap.exists()) { incomingBox.style.display = "none"; return; }
+        if (!snap.exists()) { incomingBox.style.display = "none"; stopRingAlert(); return; }
         const data = snap.data();
         latestCallData = data;
 
         if (!data.offer || data.status === "ended") {
-          incomingBox.style.display = "none";
+          incomingBox.style.display = "none"; stopRingAlert();
           if (pc) await cleanupCall(false);
           return;
         }
@@ -792,8 +803,9 @@
         if (data.caller !== myEmail && !data.answer && !pc) {
           incomingText.textContent = data.caller;
           incomingBox.style.display = "flex";
+          startRingAlert();
         } else if (data.caller === myEmail && data.answer && pc && data.callId === activeCallId && !pc.currentRemoteDescription) {
-          incomingBox.style.display = "none";
+          incomingBox.style.display = "none"; stopRingAlert();
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(() => {});
           await flushRemoteIce();
           callStateText.textContent = "Connected";
@@ -803,7 +815,7 @@
     }
 
     async function cleanupCall(resetDoc = true) {
-      clearDisconnectTimer();
+      stopRingAlert(); clearDisconnectTimer();
       if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
       if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.oniceconnectionstatechange = null; pc.close(); pc = null; }
       if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
