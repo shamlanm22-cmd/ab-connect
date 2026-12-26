@@ -4,35 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=2.4" />
+  <link rel="manifest" href="./manifest.json?v=2.5" />
   <title>AB Connect Pro</title>
   <style>
     :root {
       --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
       --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-2: #2563eb;
       --border: rgba(148, 163, 184, 0.16); --danger: #ef4444; --ok: #10b981;
-      --mine-bg: #0F172A; --ring: rgba(59, 130, 246, 0.28);
+      --mine-bg: #0F172A; --peer-bg: #1E293B; --ring: rgba(59, 130, 246, 0.28);
       --gold-border: #d4af37; --gold-bright: #f5d77f; --gold-glow: rgba(212, 175, 55, 0.34);
     }
     body[data-theme="ocean"] {
       --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
-      --accent: #3b82f6; --accent-2: #2563eb; --mine-bg: #0F172A;
-      --ring: rgba(59, 130, 246, 0.28);
+      --accent: #3b82f6; --accent-2: #2563eb; --ring: rgba(59, 130, 246, 0.28);
     }
     body[data-theme="emerald"] {
       --bg: #071915; --bg-glow: #104235; --surface: #0d2822; --surface-2: #143c32;
-      --accent: #10b981; --accent-2: #059669; --mine-bg: #0F172A;
-      --ring: rgba(16, 185, 129, 0.28);
+      --accent: #10b981; --accent-2: #059669; --ring: rgba(16, 185, 129, 0.28);
     }
     body[data-theme="sunset"] {
       --bg: #1c0c14; --bg-glow: #4d192e; --surface: #2c1320; --surface-2: #3d192c;
-      --accent: #f43f5e; --accent-2: #e11d48; --mine-bg: #0F172A;
-      --ring: rgba(244, 63, 94, 0.28);
+      --accent: #f43f5e; --accent-2: #e11d48; --ring: rgba(244, 63, 94, 0.28);
     }
     body[data-theme="violet"] {
       --bg: #130b26; --bg-glow: #361c6e; --surface: #1e133d; --surface-2: #2b1b57;
-      --accent: #a855f7; --accent-2: #7e22ce; --mine-bg: #0F172A;
-      --ring: rgba(168, 85, 247, 0.28);
+      --accent: #a855f7; --accent-2: #7e22ce; --ring: rgba(168, 85, 247, 0.28);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -97,7 +93,7 @@
       width: 100%; padding: 11px 14px; border-radius: 14px;
       border: 1.6px solid var(--gold-border);
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.42) 100%);
-      color: var(--text); font-size: 0.94rem; outline: none;
+      color: var(--text); font-size: 15px; line-height: 1.4; outline: none;
       box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 4px 0 rgba(120, 88, 12, 0.65), 0 8px 18px rgba(0, 0, 0, 0.42);
     }
     input:focus {
@@ -184,31 +180,35 @@
       overscroll-behavior: contain; contain: strict;
     }
     .msg {
-      max-width: 82%; padding: 10px 13px; border-radius: 19px;
-      background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
-      border: 1.5px solid var(--gold-border); font-size: 0.93rem; word-break: break-word;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 0 rgba(120,88,12,0.6), 0 8px 18px rgba(0,0,0,0.38);
+      max-width: 82%; padding: 10px 14px; border-radius: 18px;
+      background: var(--peer-bg);
+      color: #F1F5F9;
+      border: 1.5px solid var(--gold-border);
+      font-size: 15px; line-height: 1.5; word-break: break-word;
+      align-self: flex-start; border-bottom-left-radius: 6px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.55), 0 8px 18px rgba(0,0,0,0.35);
     }
     .msg.mine {
       align-self: flex-end;
       background: var(--mine-bg);
-      border-color: var(--gold-bright);
-      border-bottom-right-radius: 6px;
+      color: #F8FAFC;
+      border: 1.5px solid var(--gold-bright);
+      border-bottom-left-radius: 18px; border-bottom-right-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.65), 0 10px 20px rgba(2,6,23,0.55);
     }
-    .msg:not(.mine) { border-bottom-left-radius: 6px; }
-    .msg-meta { font-size: 0.7rem; color: var(--gold-bright); margin-bottom: 3px; }
+    .msg-meta {
+      font-size: 11.5px; line-height: 1.2; color: #E2E8F0;
+      margin-bottom: 4px; opacity: 0.88;
+    }
+    .msg.mine .msg-meta { color: var(--gold-bright); }
 
     /* Read Receipts: Sent (White) -> Seen (Green) */
     .msg-receipt {
-      font-size: 0.7rem; font-weight: 700; margin-top: 4px;
-      text-align: right; letter-spacing: 0.2px;
+      font-size: 11.5px; line-height: 1.2; font-weight: 700;
+      margin-top: 5px; text-align: right; letter-spacing: 0.2px;
     }
-    .msg-receipt.sent { color: #f8fafc; opacity: 0.9; }
-    .msg-receipt.seen {
-      color: #22c55e;
-      text-shadow: 0 0 8px rgba(34, 197, 94, 0.45);
-    }
+    .msg-receipt.sent { color: #F8FAFC; opacity: 0.9; }
+    .msg-receipt.seen { color: #22C55E; text-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
 
     .composer {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
@@ -228,7 +228,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Deep Navy Bubbles • Green Seen • 3D Gold UI</div>
+        <div class="subtitle">Navy &amp; Slate Bubbles • Green Seen • 3D Gold UI</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -260,7 +260,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v2.4 • Mob No: 6000085522</div>
+        <div class="footer-note">Build v2.5 • Mob No: 6000085522</div>
       </div>
     </section>
 
