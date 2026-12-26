@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=2.7" />
-  <title>AB Connect Pro</title>
+  <link rel="manifest" href="./manifest.json?v=3.0" />
+  <title>AB Connect Pro — Zero Storage P2P</title>
   <style>
     :root {
       --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
@@ -14,22 +14,10 @@
       --mine-bg: #0F172A; --peer-bg: #1E293B; --ring: rgba(59, 130, 246, 0.28);
       --gold-border: #d4af37; --gold-bright: #f5d77f; --gold-glow: rgba(212, 175, 55, 0.34);
     }
-    body[data-theme="ocean"] {
-      --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
-      --accent: #3b82f6; --accent-2: #2563eb; --ring: rgba(59, 130, 246, 0.28);
-    }
-    body[data-theme="emerald"] {
-      --bg: #071915; --bg-glow: #104235; --surface: #0d2822; --surface-2: #143c32;
-      --accent: #10b981; --accent-2: #059669; --ring: rgba(16, 185, 129, 0.28);
-    }
-    body[data-theme="sunset"] {
-      --bg: #1c0c14; --bg-glow: #4d192e; --surface: #2c1320; --surface-2: #3d192c;
-      --accent: #f43f5e; --accent-2: #e11d48; --ring: rgba(244, 63, 94, 0.28);
-    }
-    body[data-theme="violet"] {
-      --bg: #130b26; --bg-glow: #361c6e; --surface: #1e133d; --surface-2: #2b1b57;
-      --accent: #a855f7; --accent-2: #7e22ce; --ring: rgba(168, 85, 247, 0.28);
-    }
+    body[data-theme="ocean"] { --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b; --accent: #3b82f6; --accent-2: #2563eb; --ring: rgba(59, 130, 246, 0.28); }
+    body[data-theme="emerald"] { --bg: #071915; --bg-glow: #104235; --surface: #0d2822; --surface-2: #143c32; --accent: #10b981; --accent-2: #059669; --ring: rgba(16, 185, 129, 0.28); }
+    body[data-theme="sunset"] { --bg: #1c0c14; --bg-glow: #4d192e; --surface: #2c1320; --surface-2: #3d192c; --accent: #f43f5e; --accent-2: #e11d48; --ring: rgba(244, 63, 94, 0.28); }
+    body[data-theme="violet"] { --bg: #130b26; --bg-glow: #361c6e; --surface: #1e133d; --surface-2: #2b1b57; --accent: #a855f7; --accent-2: #7e22ce; --ring: rgba(168, 85, 247, 0.28); }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -41,7 +29,6 @@
       display: flex; justify-content: center;
       background: radial-gradient(circle at 50% -10%, var(--bg-glow) 0%, var(--bg) 62%);
     }
-
     .phone-frame {
       width: 100%; max-width: 440px; min-height: 100dvh;
       display: flex; flex-direction: column; background: var(--bg);
@@ -77,10 +64,7 @@
     .subtitle { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 5px 0 14px; }
 
     .theme-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 12px; }
-    .theme-dot {
-      width: 28px; height: 28px; border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.24); cursor: pointer;
-    }
+    .theme-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.24); cursor: pointer; }
     .theme-dot.active { border-color: #fff; transform: scale(1.14); }
     .theme-dot[data-theme="ocean"] { background: linear-gradient(135deg, #60a5fa, #2563eb); }
     .theme-dot[data-theme="emerald"] { background: linear-gradient(135deg, #34d399, #059669); }
@@ -88,30 +72,22 @@
     .theme-dot[data-theme="violet"] { background: linear-gradient(135deg, #c084fc, #7e22ce); }
 
     label { display: block; font-size: 0.78rem; color: var(--muted); margin: 10px 0 4px; }
-
     input {
       width: 100%; padding: 11px 14px; border-radius: 14px;
       border: 1.6px solid var(--gold-border);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(0, 0, 0, 0.42) 100%);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.42) 100%);
       color: var(--text); font-size: 15px; line-height: 1.4; outline: none;
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 4px 0 rgba(120, 88, 12, 0.65), 0 8px 18px rgba(0, 0, 0, 0.42);
+      box-shadow: inset 0 2px 5px rgba(0,0,0,0.55), 0 4px 0 rgba(120,88,12,0.65), 0 8px 18px rgba(0,0,0,0.42);
     }
-    input:focus {
-      border-color: var(--gold-bright);
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.48), 0 5px 0 rgba(146, 108, 16, 0.8), 0 10px 22px var(--gold-glow);
-    }
+    input:focus { border-color: var(--gold-bright); }
 
-    .details-box {
-      margin-top: 12px; border: 1px solid var(--border); border-radius: 14px;
-      padding: 8px 12px; background: rgba(0, 0, 0, 0.2);
-    }
+    .details-box { margin-top: 12px; border: 1px solid var(--border); border-radius: 14px; padding: 8px 12px; background: rgba(0,0,0,0.2); }
     .details-box summary { cursor: pointer; font-size: 0.8rem; color: var(--gold-bright); font-weight: 600; }
 
     .btn-primary {
       width: 100%; margin-top: 16px; padding: 13px; border: 0; border-radius: 999px;
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
-      box-shadow: 0 10px 22px var(--ring);
     }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     #loginErr { margin-top: 10px; font-size: 0.83rem; color: #fca5a5; min-height: 1.2em; white-space: pre-wrap; }
@@ -137,7 +113,7 @@
 
     .theme-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 6px 14px; background: rgba(0, 0, 0, 0.22); border-bottom: 1px solid var(--border);
+      padding: 6px 14px; background: rgba(0,0,0,0.22); border-bottom: 1px solid var(--border);
       font-size: 0.73rem; color: var(--muted);
     }
     .theme-pills { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
@@ -172,25 +148,37 @@
       border: 1.5px solid var(--gold-border); aspect-ratio: 4 / 3;
     }
     .video-stage.active { display: block; }
+    .video-stage.pseudo-fullscreen {
+      position: fixed; inset: 0; margin: 0; z-index: 9999;
+      border-radius: 0; aspect-ratio: auto; width: 100vw; height: 100dvh;
+    }
     #remoteVideo { width: 100%; height: 100%; object-fit: cover; display: block; background: #020617; }
     #localVideo {
-      position: absolute; right: 10px; bottom: 10px;
-      width: 92px; height: 122px; object-fit: cover;
+      position: absolute; right: 12px; bottom: 12px;
+      width: 96px; height: 128px; object-fit: cover;
       border-radius: 14px; border: 1.5px solid var(--gold-bright);
       background: #0f172a; transform: scaleX(-1);
     }
     #localVideo.no-mirror { transform: none; }
+    .fs-exit-btn {
+      display: none; position: absolute; top: 14px; right: 14px; z-index: 10000;
+      border: 1px solid rgba(255,255,255,0.3); background: rgba(15,23,42,0.8);
+      color: #fff; border-radius: 999px; padding: 8px 13px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .video-stage.pseudo-fullscreen .fs-exit-btn,
+    .video-stage:fullscreen .fs-exit-btn { display: block; }
 
-    .dial-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+    .dial-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
     .dial-btn {
-      min-width: 56px; height: 48px; padding: 0 12px; border-radius: 999px; border: 0; color: #fff;
-      font-weight: 700; font-size: 0.74rem; cursor: pointer;
+      min-width: 56px; height: 46px; padding: 0 11px; border-radius: 999px; border: 0; color: #fff;
+      font-weight: 700; font-size: 0.73rem; cursor: pointer;
     }
     .dial-mute { background: #334155; }
     .dial-mute.active { background: #d97706; }
     .dial-cam { background: #1d4ed8; }
     .dial-cam.off { background: #475569; }
     .dial-flip { background: #0f766e; }
+    .dial-fs { background: #6d28d9; }
     .dial-spk { background: #1e3a8a; }
     .dial-end { background: linear-gradient(135deg, #ef4444, #dc2626); }
 
@@ -201,31 +189,21 @@
     }
     .msg {
       max-width: 82%; padding: 10px 14px; border-radius: 18px;
-      background: var(--peer-bg);
-      color: #F1F5F9;
+      background: var(--peer-bg); color: #F1F5F9;
       border: 1.5px solid var(--gold-border);
       font-size: 15px; line-height: 1.5; word-break: break-word;
       align-self: flex-start; border-bottom-left-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.55), 0 8px 18px rgba(0,0,0,0.35);
     }
     .msg.mine {
-      align-self: flex-end;
-      background: var(--mine-bg);
-      color: #F8FAFC;
+      align-self: flex-end; background: var(--mine-bg); color: #F8FAFC;
       border: 1.5px solid var(--gold-bright);
       border-bottom-left-radius: 18px; border-bottom-right-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.65), 0 10px 20px rgba(2,6,23,0.55);
     }
-    .msg-meta {
-      font-size: 11.5px; line-height: 1.2; color: #E2E8F0;
-      margin-bottom: 4px; opacity: 0.88;
-    }
+    .msg-meta { font-size: 11.5px; line-height: 1.2; color: #E2E8F0; margin-bottom: 4px; opacity: 0.88; }
     .msg.mine .msg-meta { color: var(--gold-bright); }
-
-    .msg-receipt {
-      font-size: 11.5px; line-height: 1.2; font-weight: 700;
-      margin-top: 5px; text-align: right; letter-spacing: 0.2px;
-    }
+    .msg-receipt { font-size: 11.5px; line-height: 1.2; font-weight: 700; margin-top: 5px; text-align: right; }
     .msg-receipt.sent { color: #F8FAFC; opacity: 0.9; }
     .msg-receipt.seen { color: #22C55E; text-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
 
@@ -247,7 +225,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Voice + Video Call • Deep Navy UI • Green Seen</div>
+        <div class="subtitle">Zero Server Storage • P2P Chat &amp; Fullscreen Video</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -279,7 +257,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v2.7 • Mob No: 6000085522</div>
+        <div class="footer-note">Build v3.0 • Zero Storage P2P • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -295,13 +273,13 @@
         <div class="top-btns">
           <button id="voiceBtn" class="pill-btn pill-call" type="button">Call</button>
           <button id="videoBtn" class="pill-btn pill-video" type="button">Video</button>
-          <button id="resetCallBtn" class="pill-btn" type="button">Reset</button>
+          <button id="clearLocalBtn" class="pill-btn" type="button">Clear</button>
           <button id="signOutBtn" class="pill-btn" type="button">Exit</button>
         </div>
       </div>
 
       <div class="theme-bar">
-        <span>Theme</span>
+        <span>Zero-Storage P2P</span>
         <div class="theme-pills">
           <button class="theme-pill active" type="button" data-theme="ocean">Ocean</button>
           <button class="theme-pill" type="button" data-theme="emerald">Emerald</button>
@@ -330,14 +308,16 @@
           <span class="call-timer" id="callTimer">00:00</span>
         </div>
         <div id="videoStage" class="video-stage">
+          <button id="fsExitBtn" class="fs-exit-btn" type="button">Exit Fullscreen</button>
           <video id="remoteVideo" autoplay playsinline></video>
           <video id="localVideo" autoplay playsinline muted></video>
         </div>
-        <div class="call-stats" id="callStats">ICE: waiting</div>
+        <div class="call-stats" id="callStats">P2P: waiting</div>
         <div class="dial-controls">
           <button id="muteBtn" class="dial-btn dial-mute" type="button">Mute</button>
           <button id="camBtn" class="dial-btn dial-cam" type="button">Cam OFF</button>
           <button id="flipBtn" class="dial-btn dial-flip" type="button">Flip</button>
+          <button id="fsBtn" class="dial-btn dial-fs" type="button">Fullscreen</button>
           <button id="spkBtn" class="dial-btn dial-spk" type="button">Speaker</button>
           <button id="hangupBtn" class="dial-btn dial-end" type="button">End</button>
         </div>
@@ -348,7 +328,7 @@
       <form id="msgForm" class="composer">
         <input id="fileInput" type="file" style="display:none;" />
         <button id="attachBtn" type="button">+</button>
-        <input id="msgInput" type="text" placeholder="Message..." autocomplete="off" />
+        <input id="msgInput" type="text" placeholder="Message (P2P / Local)..." autocomplete="off" />
         <button type="submit">Send</button>
       </form>
     </section>
@@ -362,8 +342,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, getDocs, deleteDoc, updateDoc,
-      query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc
+      getFirestore, collection, addDoc, getDocs, deleteDoc,
+      onSnapshot, doc, setDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -380,7 +360,7 @@
     const db = getFirestore(app);
 
     const ROOM_ID = "ab-private-room";
-    const MAX_FILE_BYTES = 700 * 1024;
+    const MAX_P2P_FILE_BYTES = 2 * 1024 * 1024;
     const CALL_START_TS = Date.now();
     const VALID_THEMES = ["ocean", "emerald", "sunset", "violet"];
 
@@ -421,15 +401,17 @@
     const msgInput = document.getElementById("msgInput");
     const fileInput = document.getElementById("fileInput");
     const attachBtn = document.getElementById("attachBtn");
+    const clearLocalBtn = document.getElementById("clearLocalBtn");
     const signOutBtn = document.getElementById("signOutBtn");
     const voiceBtn = document.getElementById("voiceBtn");
     const videoBtn = document.getElementById("videoBtn");
     const muteBtn = document.getElementById("muteBtn");
     const camBtn = document.getElementById("camBtn");
     const flipBtn = document.getElementById("flipBtn");
+    const fsBtn = document.getElementById("fsBtn");
+    const fsExitBtn = document.getElementById("fsExitBtn");
     const spkBtn = document.getElementById("spkBtn");
     const hangupBtn = document.getElementById("hangupBtn");
-    const resetCallBtn = document.getElementById("resetCallBtn");
     const callDock = document.getElementById("callDock");
     const callStateText = document.getElementById("callStateText");
     const callTimer = document.getElementById("callTimer");
@@ -443,14 +425,63 @@
     const acceptCallBtn = document.getElementById("acceptCallBtn");
     const declineCallBtn = document.getElementById("declineCallBtn");
 
-    let unsubMsgs = null, unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
+    let unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
     let presenceTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null;
-    let pc = null, localStream = null, remoteStream = null, ringCtx = null;
+    let pc = null, dataChannel = null, localStream = null, remoteStream = null, ringCtx = null;
     let latestCallData = null, remoteIceQueue = [];
     let isMuted = false, camOff = false, speakerBoost = false, callBusy = false;
     let activeCallId = null, activeCallMode = "audio", callSeconds = 0, facingMode = "user";
-    let scrollRaf = null;
-    const markedSeenIds = new Set();
+    let localMessages = [];
+
+    function loadLocalMessages() {
+      try { localMessages = JSON.parse(sessionStorage.getItem("ab_p2p_msgs") || "[]"); }
+      catch (_) { localMessages = []; }
+      renderMessages();
+    }
+
+    function saveLocalMessages() {
+      try { sessionStorage.setItem("ab_p2p_msgs", JSON.stringify(localMessages.slice(-80))); } catch (_) {}
+    }
+
+    function renderMessages() {
+      const myEmail = auth.currentUser?.email || "";
+      const frag = document.createDocumentFragment();
+      localMessages.forEach((m) => {
+        const isMine = m.sender === myEmail;
+        const div = document.createElement("div");
+        div.className = "msg" + (isMine ? " mine" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = m.sender || "";
+        div.appendChild(meta);
+
+        if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
+        if (typeof m.fileData === "string" && m.fileData.startsWith("data:") && m.fileName) {
+          const link = document.createElement("a");
+          link.href = m.fileData; link.download = String(m.fileName);
+          link.textContent = `📎 ${m.fileName}`;
+          link.style.color = "#e2e8f0"; link.style.display = "inline-block"; link.style.marginTop = "4px";
+          div.appendChild(link);
+        }
+        if (isMine) {
+          const receipt = document.createElement("div");
+          const isSeen = Boolean(m.seen);
+          receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
+          receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
+          div.appendChild(receipt);
+        }
+        frag.appendChild(div);
+      });
+      messagesEl.replaceChildren(frag);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    clearLocalBtn.addEventListener("click", () => {
+      localMessages = [];
+      saveLocalMessages();
+      renderMessages();
+    });
 
     function playRingTone() {
       try {
@@ -462,8 +493,7 @@
         osc.frequency.setValueAtTime(740, ringCtx.currentTime);
         gain.gain.setValueAtTime(0.08, ringCtx.currentTime);
         osc.connect(gain); gain.connect(ringCtx.destination);
-        osc.start();
-        osc.stop(ringCtx.currentTime + 0.35);
+        osc.start(); osc.stop(ringCtx.currentTime + 0.35);
       } catch (_) {}
     }
 
@@ -503,10 +533,9 @@
 
     function detachListeners() {
       stopRingAlert();
-      [unsubMsgs, unsubCall, unsubRemoteIce, unsubPresence].forEach((fn) => { if (fn) fn(); });
-      unsubMsgs = unsubCall = unsubRemoteIce = unsubPresence = null;
+      [unsubCall, unsubRemoteIce, unsubPresence].forEach((fn) => { if (fn) fn(); });
+      unsubCall = unsubRemoteIce = unsubPresence = null;
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
-      markedSeenIds.clear();
     }
 
     function startPresence(email) {
@@ -515,7 +544,6 @@
       const ping = () => setDoc(myRef, { email, lastSeen: Date.now() }, { merge: true }).catch(() => {});
       ping();
       presenceTimer = setInterval(ping, 120000);
-
       unsubPresence = onSnapshot(collection(db, "rooms", ROOM_ID, "presence"), (snap) => {
         const now = Date.now();
         let peerOnline = false;
@@ -545,7 +573,7 @@
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
       if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
       callTimer.textContent = "00:00";
-      callStats.textContent = "ICE: waiting";
+      callStats.textContent = "P2P: waiting";
     }
 
     function startStatsLoop() {
@@ -559,7 +587,7 @@
             if (rep.type === "candidate-pair" && rep.nominated && typeof rep.currentRoundTripTime === "number") rttMs = Math.round(rep.currentRoundTripTime * 1000);
             if (rep.type === "remote-inbound-rtp" && typeof rep.packetsLost === "number") lost = rep.packetsLost;
           });
-          callStats.textContent = `ICE: ${pc.iceConnectionState}${rttMs !== null ? ` • RTT ${rttMs}ms` : ""} • Loss ${lost}`;
+          callStats.textContent = `P2P: ${pc.iceConnectionState}${rttMs !== null ? ` • RTT ${rttMs}ms` : ""} • Loss ${lost}`;
         } catch (_) {}
       }, 2500);
     }
@@ -569,15 +597,41 @@
       activeCallMode = mode || "audio";
       callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + stateText;
       videoStage.classList.toggle("active", activeCallMode === "video");
-      const hasVideoTrack = Boolean(localStream && localStream.getVideoTracks().length > 0);
-      camBtn.style.display = activeCallMode === "video" && hasVideoTrack ? "inline-block" : "none";
-      flipBtn.style.display = activeCallMode === "video" && hasVideoTrack ? "inline-block" : "none";
+      const hasVideo = Boolean(localStream && localStream.getVideoTracks().length > 0);
+      camBtn.style.display = activeCallMode === "video" && hasVideo ? "inline-block" : "none";
+      flipBtn.style.display = activeCallMode === "video" && hasVideo ? "inline-block" : "none";
+      fsBtn.style.display = activeCallMode === "video" ? "inline-block" : "none";
       callDock.style.display = "block";
       voiceBtn.style.display = "none";
       videoBtn.style.display = "none";
     }
 
+    function exitFullscreenSafe() {
+      videoStage.classList.remove("pseudo-fullscreen");
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    fsBtn.addEventListener("click", async () => {
+      if (videoStage.classList.contains("pseudo-fullscreen") || document.fullscreenElement) {
+        exitFullscreenSafe();
+        return;
+      }
+      try {
+        if (videoStage.requestFullscreen) {
+          await videoStage.requestFullscreen();
+        } else {
+          videoStage.classList.add("pseudo-fullscreen");
+        }
+      } catch (_) {
+        videoStage.classList.add("pseudo-fullscreen");
+      }
+    });
+    fsExitBtn.addEventListener("click", exitFullscreenSafe);
+
     function hideCallDock() {
+      exitFullscreenSafe();
       callDock.style.display = "none";
       videoStage.classList.remove("active");
       voiceBtn.style.display = "inline-block";
@@ -614,103 +668,73 @@
         peerTitle.textContent = localStorage.getItem("ab_partner_name") || "Partner";
         userSub.textContent = user.email;
         showScreen("chat");
-        subscribeMessages(user.email);
+        loadLocalMessages();
         listenCall(user.email);
         startPresence(user.email);
       } else { detachListeners(); latestCallData = null; showScreen("login"); }
     });
 
-    function scheduleScrollBottom() {
-      if (scrollRaf) return;
-      scrollRaf = requestAnimationFrame(() => { messagesEl.scrollTop = messagesEl.scrollHeight; scrollRaf = null; });
-    }
-
-    function markVisibleIncomingSeen(myEmail) {
-      if (!auth.currentUser || document.hidden || !chatScreen.classList.contains("active")) return;
-      messagesEl.querySelectorAll(".msg[data-msg-id][data-incoming='1']").forEach((el) => {
-        const msgId = el.getAttribute("data-msg-id");
-        if (!msgId || markedSeenIds.has(msgId)) return;
-        markedSeenIds.add(msgId);
-        updateDoc(doc(db, "rooms", ROOM_ID, "messages", msgId), {
-          readAt: Date.now(),
-          readBy: myEmail
-        }).catch(() => { markedSeenIds.delete(msgId); });
-      });
-    }
-
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden && auth.currentUser) markVisibleIncomingSeen(auth.currentUser.email);
-    });
-
-    function subscribeMessages(myEmail) {
-      if (unsubMsgs) unsubMsgs();
-      const q = query(collection(db, "rooms", ROOM_ID, "messages"), orderBy("createdAt", "asc"), limit(100));
-      unsubMsgs = onSnapshot(q, (snap) => {
-        const frag = document.createDocumentFragment();
-        snap.forEach((d) => {
-          const m = d.data();
-          const isMine = m.sender === myEmail;
-          const div = document.createElement("div");
-          div.className = "msg" + (isMine ? " mine" : "");
-          div.setAttribute("data-msg-id", d.id);
-          if (!isMine && !m.readAt) div.setAttribute("data-incoming", "1");
-
-          const meta = document.createElement("div");
-          meta.className = "msg-meta";
-          meta.textContent = m.sender || "";
-          div.appendChild(meta);
-
-          if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
-          if (typeof m.fileData === "string" && m.fileData.startsWith("data:") && m.fileName) {
-            const link = document.createElement("a");
-            link.href = m.fileData; link.download = String(m.fileName);
-            link.textContent = `📎 ${m.fileName}`;
-            link.style.color = "#e2e8f0"; link.style.display = "inline-block"; link.style.marginTop = "4px";
-            div.appendChild(link);
+    function bindDataChannel(dc) {
+      dataChannel = dc;
+      dc.onmessage = (ev) => {
+        try {
+          const payload = JSON.parse(ev.data);
+          if (payload.type === "seen" && payload.id) {
+            const target = localMessages.find((m) => m.id === payload.id);
+            if (target) { target.seen = true; saveLocalMessages(); renderMessages(); }
+            return;
           }
-
-          if (isMine) {
-            const receipt = document.createElement("div");
-            const isSeen = Boolean(m.readAt);
-            receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
-            receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
-            div.appendChild(receipt);
+          if (payload.type === "msg") {
+            localMessages.push({ id: payload.id, sender: payload.sender, text: payload.text, fileName: payload.fileName, fileData: payload.fileData, seen: true });
+            saveLocalMessages();
+            renderMessages();
+            if (dc.readyState === "open") dc.send(JSON.stringify({ type: "seen", id: payload.id }));
           }
-          frag.appendChild(div);
-        });
-        messagesEl.replaceChildren(frag);
-        scheduleScrollBottom();
-        markVisibleIncomingSeen(myEmail);
-      }, (err) => { messagesEl.innerHTML = `<div class="msg">Firestore error: ${err.message}</div>`; });
+        } catch (_) {}
+      };
     }
 
-    msgForm.addEventListener("submit", async (e) => {
+    function sendP2pPayload(payload) {
+      if (dataChannel && dataChannel.readyState === "open") {
+        dataChannel.send(JSON.stringify(payload));
+        return true;
+      }
+      return false;
+    }
+
+    msgForm.addEventListener("submit", (e) => {
       e.preventDefault();
       const user = auth.currentUser;
       const text = msgInput.value.trim();
       if (!user || !text) return;
       msgInput.value = "";
-      try {
-        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-          sender: user.email, text, createdAt: serverTimestamp(), readAt: null, readBy: null
-        });
-      } catch (err) { userSub.textContent = "Send failed: " + err.message; }
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const msg = { id, sender: user.email, text, seen: false };
+      localMessages.push(msg);
+      saveLocalMessages();
+      renderMessages();
+
+      const sent = sendP2pPayload({ type: "msg", id, sender: user.email, text });
+      if (!sent) {
+        userSub.textContent = "Saved locally — Call/Video കണക്ട് ആകുമ്പോൾ P2P അയക്കാം";
+      }
     });
 
     attachBtn.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", async () => {
+    fileInput.addEventListener("change", () => {
       const user = auth.currentUser;
       const file = fileInput.files?.[0];
       if (!user || !file) return;
-      if (file.size > MAX_FILE_BYTES) { alert("700KB-ൽ താഴെയുള്ള ഫയൽ മാത്രം തിരഞ്ഞെടുക്കുക."); fileInput.value = ""; return; }
+      if (file.size > MAX_P2P_FILE_BYTES) { alert("P2P-ൽ 2MB-ൽ താഴെയുള്ള ഫയൽ മാത്രം തിരഞ്ഞെടുക്കുക."); fileInput.value = ""; return; }
       const reader = new FileReader();
-      reader.onload = async () => {
-        try {
-          await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
-            sender: user.email, fileName: file.name, fileData: reader.result, createdAt: serverTimestamp(), readAt: null, readBy: null
-          });
-        } catch (err) { userSub.textContent = "File upload failed: " + err.message; }
-        finally { fileInput.value = ""; }
+      reader.onload = () => {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        localMessages.push({ id, sender: user.email, fileName: file.name, fileData: reader.result, seen: false });
+        saveLocalMessages();
+        renderMessages();
+        const sent = sendP2pPayload({ type: "msg", id, sender: user.email, fileName: file.name, fileData: reader.result });
+        if (!sent) userSub.textContent = "Call/Video കണക്ട് ആകുമ്പോൾ ഫയൽ P2P ആയി പോകും";
+        fileInput.value = "";
       };
       reader.readAsDataURL(file);
     });
@@ -754,19 +778,10 @@
             resolvedMode: "video"
           };
         } catch (_) {
-          return {
-            stream: await navigator.mediaDevices.getUserMedia({
-              audio: audioConstraints,
-              video: false
-            }),
-            resolvedMode: "audio"
-          };
+          return { stream: await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false }), resolvedMode: "audio" };
         }
       }
-      return {
-        stream: await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false }),
-        resolvedMode: "audio"
-      };
+      return { stream: await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false }), resolvedMode: "audio" };
     }
 
     async function createPeer(isCaller, mode) {
@@ -790,11 +805,15 @@
       remoteIceQueue = [];
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
 
+      if (isCaller) {
+        bindDataChannel(pc.createDataChannel("ab-p2p", { ordered: true }));
+      } else {
+        pc.ondatachannel = (ev) => bindDataChannel(ev.channel);
+      }
+
       pc.ontrack = (ev) => {
-        if (ev.streams && ev.streams[0]) {
-          remoteStream = ev.streams[0];
-          remoteVideo.srcObject = remoteStream;
-        } else if (ev.track && !remoteStream.getTracks().some((t) => t.id === ev.track.id)) {
+        if (ev.streams && ev.streams[0]) { remoteStream = ev.streams[0]; remoteVideo.srcObject = remoteStream; }
+        else if (ev.track && !remoteStream.getTracks().some((t) => t.id === ev.track.id)) {
           remoteStream.addTrack(ev.track);
           remoteVideo.srcObject = remoteStream;
         }
@@ -803,15 +822,13 @@
 
       const targetIceCol = isCaller ? callerIceCol : calleeIceCol;
       pc.onicecandidate = (ev) => {
-        if (ev.candidate && pc && pc.signalingState !== "closed") {
-          addDoc(targetIceCol, ev.candidate.toJSON()).catch(() => {});
-        }
+        if (ev.candidate && pc && pc.signalingState !== "closed") addDoc(targetIceCol, ev.candidate.toJSON()).catch(() => {});
       };
 
       pc.oniceconnectionstatechange = async () => {
         if (!pc) return;
         const st = pc.iceConnectionState;
-        callStats.textContent = `ICE: ${st}`;
+        callStats.textContent = `P2P: ${st}`;
         if (st === "connected" || st === "completed") {
           clearDisconnectTimer();
           callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected";
@@ -846,11 +863,8 @@
           if (change.type !== "added" || seen.has(change.doc.id)) continue;
           seen.add(change.doc.id);
           const cand = new RTCIceCandidate(change.doc.data());
-          if (pc && pc.remoteDescription && pc.signalingState !== "closed") {
-            await pc.addIceCandidate(cand).catch(() => {});
-          } else {
-            remoteIceQueue.push(cand);
-          }
+          if (pc && pc.remoteDescription && pc.signalingState !== "closed") await pc.addIceCandidate(cand).catch(() => {});
+          else remoteIceQueue.push(cand);
         }
       });
     }
@@ -945,10 +959,7 @@
       const prevFacing = facingMode;
       facingMode = facingMode === "user" ? "environment" : "user";
       try {
-        const nextStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
-          audio: false
-        });
+        const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         const nextTrack = nextStream.getVideoTracks()[0];
         const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
         if (sender && nextTrack) await sender.replaceTrack(nextTrack);
@@ -956,9 +967,7 @@
         localStream.addTrack(nextTrack);
         localVideo.srcObject = localStream;
         localVideo.classList.toggle("no-mirror", facingMode !== "user");
-      } catch (_) {
-        facingMode = prevFacing;
-      }
+      } catch (_) { facingMode = prevFacing; }
     });
 
     spkBtn.addEventListener("click", async () => {
@@ -991,15 +1000,11 @@
         if (data.updatedAt && data.updatedAt < CALL_START_TS - 120000 && !pc) return;
 
         if (data.caller !== myEmail && !data.answer && !pc) {
-          const modeLabel = data.mode === "video" ? "Incoming Video Call" : "Incoming Voice Call";
-          incomingTitle.textContent = modeLabel;
+          incomingTitle.textContent = data.mode === "video" ? "Incoming Video Call" : "Incoming Voice Call";
           incomingText.textContent = data.caller;
           incomingBox.style.display = "flex";
           startRingAlert();
-        } else if (
-          data.caller === myEmail && data.answer && pc &&
-          data.callId === activeCallId && pc.signalingState === "have-local-offer"
-        ) {
+        } else if (data.caller === myEmail && data.answer && pc && data.callId === activeCallId && pc.signalingState === "have-local-offer") {
           incomingBox.style.display = "none"; stopRingAlert();
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(() => {});
           await flushRemoteIce();
@@ -1013,11 +1018,10 @@
     async function cleanupCall(resetDoc = true) {
       stopRingAlert(); clearDisconnectTimer();
       if (unsubRemoteIce) { unsubRemoteIce(); unsubRemoteIce = null; }
+      if (dataChannel) { try { dataChannel.close(); } catch (_) {} dataChannel = null; }
       if (pc) { pc.ontrack = null; pc.onicecandidate = null; pc.oniceconnectionstatechange = null; pc.close(); pc = null; }
       if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
-      localVideo.srcObject = null;
-      remoteVideo.srcObject = null;
-      remoteStream = null;
+      localVideo.srcObject = null; remoteVideo.srcObject = null; remoteStream = null;
       remoteIceQueue = []; activeCallId = null;
       incomingBox.style.display = "none"; hideCallDock();
 
@@ -1031,11 +1035,6 @@
     }
 
     hangupBtn.addEventListener("click", () => cleanupCall(true));
-    resetCallBtn.addEventListener("click", async () => {
-      await cleanupCall(true);
-      userSub.textContent = "Call reset done";
-      setTimeout(() => { if (auth.currentUser) userSub.textContent = auth.currentUser.email; }, 1800);
-    });
   </script>
 </body>
 </html>
