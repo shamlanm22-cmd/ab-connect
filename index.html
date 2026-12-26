@@ -184,6 +184,14 @@
   </section>
 
   <script type="module">
+    const loginErrEl = document.getElementById("loginErr");
+    window.addEventListener("error", (e) => {
+      if (loginErrEl) loginErrEl.textContent = "Script error: " + (e.message || e.filename);
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      if (loginErrEl) loginErrEl.textContent = "Promise error: " + (e.reason?.message || e.reason);
+    });
+
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
@@ -242,13 +250,6 @@
     let pc = null;
     let localStream = null;
     let remoteAudio = null;
-
-    window.addEventListener("error", (e) => {
-      loginErr.textContent = "Script error: " + (e.message || e.filename);
-    });
-    window.addEventListener("unhandledrejection", (e) => {
-      loginErr.textContent = "Promise error: " + (e.reason?.message || e.reason);
-    });
 
     function showScreen(which) {
       loginScreen.classList.toggle("active", which === "login");
