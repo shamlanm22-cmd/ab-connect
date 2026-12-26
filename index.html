@@ -7,6 +7,7 @@
   <style>
     :root {
       --bg: #070d1a;
+      --bg-glow: #132340;
       --surface: #111b2e;
       --surface-2: #182640;
       --text: #f8fafc;
@@ -16,17 +17,62 @@
       --border: rgba(148, 163, 184, 0.18);
       --danger: #ef4444;
       --ok: #10b981;
-      --warn: #f59e0b;
+      --bubble-mine-1: #2563eb;
+      --bubble-mine-2: #1d4ed8;
     }
+
+    /* Color Themes */
+    body[data-theme="ocean"] {
+      --bg: #070d1a;
+      --bg-glow: #132340;
+      --surface: #111b2e;
+      --surface-2: #182640;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --bubble-mine-1: #2563eb;
+      --bubble-mine-2: #1d4ed8;
+    }
+    body[data-theme="emerald"] {
+      --bg: #051612;
+      --bg-glow: #0c3329;
+      --surface: #0b231d;
+      --surface-2: #11342b;
+      --accent: #10b981;
+      --accent-2: #059669;
+      --bubble-mine-1: #10b981;
+      --bubble-mine-2: #047857;
+    }
+    body[data-theme="sunset"] {
+      --bg: #1a0b12;
+      --bg-glow: #3f1626;
+      --surface: #28111c;
+      --surface-2: #381727;
+      --accent: #f43f5e;
+      --accent-2: #e11d48;
+      --bubble-mine-1: #f43f5e;
+      --bubble-mine-2: #be123c;
+    }
+    body[data-theme="violet"] {
+      --bg: #110a24;
+      --bg-glow: #2a1857;
+      --surface: #1b1136;
+      --surface-2: #27194d;
+      --accent: #a855f7;
+      --accent-2: #7e22ce;
+      --bubble-mine-1: #9333ea;
+      --bubble-mine-2: #6b21a8;
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #132340 0%, var(--bg) 58%);
+      background: radial-gradient(circle at top, var(--bg-glow) 0%, var(--bg) 62%);
       color: var(--text);
       min-height: 100dvh;
       display: flex;
       justify-content: center;
+      transition: background 0.25s ease;
     }
     .app-shell {
       width: 100%;
@@ -34,14 +80,14 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      background: rgba(11, 18, 32, 0.88);
+      background: rgba(9, 15, 28, 0.86);
       border-left: 1px solid var(--border);
       border-right: 1px solid var(--border);
     }
     .screen { display: none; width: 100%; flex: 1; }
     .screen.active { display: flex; flex-direction: column; }
 
-    /* Phone-like Login */
+    /* Modern Phone Login */
     #loginScreen {
       align-items: center;
       justify-content: center;
@@ -51,36 +97,56 @@
       width: 100%;
       background: linear-gradient(180deg, var(--surface-2) 0%, var(--surface) 100%);
       border: 1px solid var(--border);
-      border-radius: 26px;
+      border-radius: 28px;
       padding: 28px 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
     }
     .brand-badge {
-      width: 56px;
-      height: 56px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #10b981, #2563eb);
+      width: 58px;
+      height: 58px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent), #10b981);
       display: grid;
       place-items: center;
       font-size: 1.35rem;
       font-weight: 800;
       margin: 0 auto 14px;
-      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.35);
     }
-    .phone-card h1 { margin: 0; text-align: center; font-size: 1.4rem; letter-spacing: 0.2px; }
-    .subtitle { text-align: center; color: var(--muted); font-size: 0.84rem; margin: 6px 0 20px; }
+    .phone-card h1 { margin: 0; text-align: center; font-size: 1.42rem; }
+    .subtitle { text-align: center; color: var(--muted); font-size: 0.84rem; margin: 6px 0 18px; }
+    .theme-picker {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .swatch.active { transform: scale(1.16); border-color: #fff; }
+    .swatch[data-theme="ocean"] { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+    .swatch[data-theme="emerald"] { background: linear-gradient(135deg, #10b981, #047857); }
+    .swatch[data-theme="sunset"] { background: linear-gradient(135deg, #f43f5e, #be123c); }
+    .swatch[data-theme="violet"] { background: linear-gradient(135deg, #a855f7, #6b21a8); }
+
     label { display: block; font-size: 0.8rem; color: var(--muted); margin: 12px 0 6px; }
     input {
       width: 100%;
       padding: 12px 14px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: rgba(7, 13, 26, 0.78);
+      background: rgba(0, 0, 0, 0.35);
       color: var(--text);
       font-size: 0.96rem;
       outline: none;
     }
-    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18); }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08); }
     .btn-primary {
       width: 100%;
       margin-top: 18px;
@@ -92,7 +158,6 @@
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.32);
     }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
     #loginErr {
@@ -105,14 +170,14 @@
     }
     .footer-note { margin-top: 18px; text-align: center; font-size: 0.78rem; color: var(--muted); }
 
-    /* Phone Dialer / Chat Header */
+    /* Topbar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       padding: 12px 14px;
-      background: rgba(17, 27, 46, 0.95);
+      background: rgba(17, 27, 46, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       position: sticky;
@@ -121,32 +186,62 @@
     }
     .peer-meta { min-width: 0; }
     .peer-name { font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .peer-sub { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .top-actions { display: flex; align-items: center; gap: 7px; }
-
+    .peer-sub { font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
     .icon-btn {
       border: 0;
       border-radius: 999px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
+      padding: 8px 11px;
+      font-size: 0.78rem;
       font-weight: 700;
       color: #fff;
       cursor: pointer;
-      background: #24344d;
-      transition: transform 0.12s ease, opacity 0.15s ease;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
     }
-    .icon-btn:active { transform: scale(0.95); }
-    .icon-call { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28); }
-    .icon-warn { background: #b45309; }
-    .icon-end { background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 16px rgba(239, 68, 68, 0.28); }
+    .icon-call {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: transparent;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+    }
+    .icon-end { background: linear-gradient(135deg, #ef4444, #dc2626); border-color: transparent; }
 
-    /* Active Call Dock (Phone-like) */
+    /* Theme Bar inside Chat */
+    .theme-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 14px;
+      background: rgba(0, 0, 0, 0.25);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+    .theme-chips { display: flex; gap: 6px; }
+    .theme-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .theme-chip.active {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+    }
+
+    /* Call Dock */
     #callDock {
       display: none;
       margin: 10px 12px 0;
       padding: 14px 16px;
       border-radius: 22px;
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(37, 99, 235, 0.18));
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(255, 255, 255, 0.05));
       border: 1px solid rgba(52, 211, 153, 0.35);
     }
     .call-dock-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -178,14 +273,13 @@
     .round-mute.active { background: #d97706; }
     .round-hangup { background: var(--danger); }
 
-    /* Incoming Call Banner */
+    /* Incoming Box */
     #incomingBox {
       display: none;
       margin: 10px 12px 0;
       padding: 12px 14px;
       border-radius: 20px;
-      background: linear-gradient(135deg, #1d4ed8, #1e3a8a);
-      border: 1px solid rgba(147, 197, 253, 0.45);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
       align-items: center;
       justify-content: space-between;
       gap: 10px;
@@ -212,12 +306,12 @@
     }
     .msg.mine {
       align-self: flex-end;
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      border-color: rgba(147, 197, 253, 0.35);
+      background: linear-gradient(135deg, var(--bubble-mine-1), var(--bubble-mine-2));
+      border-color: rgba(255, 255, 255, 0.22);
       border-bottom-right-radius: 6px;
     }
     .msg:not(.mine) { border-bottom-left-radius: 6px; }
-    .msg-meta { font-size: 0.7rem; opacity: 0.78; margin-bottom: 3px; }
+    .msg-meta { font-size: 0.7rem; opacity: 0.8; margin-bottom: 3px; }
 
     /* Composer */
     .composer {
@@ -225,7 +319,7 @@
       align-items: center;
       gap: 8px;
       padding: 10px 12px;
-      background: rgba(17, 27, 46, 0.96);
+      background: rgba(17, 27, 46, 0.95);
       border-top: 1px solid var(--border);
       position: sticky;
       bottom: 0;
@@ -238,12 +332,12 @@
       font-weight: 700;
       color: #fff;
       cursor: pointer;
-      background: var(--accent);
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
     }
-    #attachBtn { background: #24344d; }
+    #attachBtn { background: var(--surface-2); border: 1px solid var(--border); }
   </style>
 </head>
-<body>
+<body data-theme="ocean">
   <div class="app-shell">
     <!-- 1. Login -->
     <section id="loginScreen" class="screen active">
@@ -251,6 +345,12 @@
         <div class="brand-badge">AB</div>
         <h1>AB Connect</h1>
         <div class="subtitle">Private Chat • File Share • Voice Call</div>
+        <div class="theme-picker" aria-label="Color Theme">
+          <button class="swatch active" type="button" data-theme="ocean" title="Ocean Blue"></button>
+          <button class="swatch" type="button" data-theme="emerald" title="Emerald Mint"></button>
+          <button class="swatch" type="button" data-theme="sunset" title="Sunset Coral"></button>
+          <button class="swatch" type="button" data-theme="violet" title="Royal Violet"></button>
+        </div>
         <form id="loginForm" novalidate>
           <label for="emailInput">Email (A or B)</label>
           <input id="emailInput" type="email" value="app-a@abconnect.example" required />
@@ -279,6 +379,16 @@
           <button id="voiceBtn" class="icon-btn icon-call" type="button">Call</button>
           <button id="resetCallBtn" class="icon-btn" type="button" title="Reset signaling">Reset</button>
           <button id="signOutBtn" class="icon-btn" type="button">Exit</button>
+        </div>
+      </div>
+
+      <div class="theme-strip">
+        <span>Theme</span>
+        <div class="theme-chips">
+          <button class="theme-chip active" type="button" data-theme="ocean">Ocean</button>
+          <button class="theme-chip" type="button" data-theme="emerald">Emerald</button>
+          <button class="theme-chip" type="button" data-theme="sunset">Sunset</button>
+          <button class="theme-chip" type="button" data-theme="violet">Violet</button>
         </div>
       </div>
 
@@ -365,6 +475,23 @@
     const ROOM_ID = "ab-private-room";
     const MAX_FILE_BYTES = 700 * 1024;
     const CALL_START_TS = Date.now();
+    const VALID_THEMES = ["ocean", "emerald", "sunset", "violet"];
+
+    function applyTheme(theme) {
+      const next = VALID_THEMES.includes(theme) ? theme : "ocean";
+      document.body.setAttribute("data-theme", next);
+      localStorage.setItem("ab_theme", next);
+      document.querySelectorAll("[data-theme]").forEach((el) => {
+        if (el.classList.contains("swatch") || el.classList.contains("theme-chip")) {
+          el.classList.toggle("active", el.getAttribute("data-theme") === next);
+        }
+      });
+    }
+
+    document.querySelectorAll(".swatch, .theme-chip").forEach((btn) => {
+      btn.addEventListener("click", () => applyTheme(btn.getAttribute("data-theme")));
+    });
+    applyTheme(localStorage.getItem("ab_theme") || "ocean");
 
     const loginScreen = document.getElementById("loginScreen");
     const chatScreen = document.getElementById("chatScreen");
@@ -525,7 +652,7 @@
             link.href = m.fileData;
             link.download = String(m.fileName);
             link.textContent = `📎 ${m.fileName}`;
-            link.style.color = "#bfdbfe";
+            link.style.color = "#e2e8f0";
             link.style.display = "inline-block";
             link.style.marginTop = "4px";
             div.appendChild(link);
@@ -786,7 +913,6 @@
         const data = snap.data();
         latestCallData = data;
 
-        // Ignore stale ended docs from before page load
         if (!data.offer || data.status === "ended") {
           incomingBox.style.display = "none";
           if (pc) await cleanupCall(false);
