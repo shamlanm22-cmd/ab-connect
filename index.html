@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=3.0" />
-  <title>AB Connect Pro — Zero Storage P2P</title>
+  <link rel="manifest" href="./manifest.json?v=3.1" />
+  <title>AB Connect Pro</title>
   <style>
     :root {
       --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
@@ -58,7 +58,6 @@
       width: 60px; height: 60px; border-radius: 20px; margin: 0 auto 10px;
       display: grid; place-items: center; font-weight: 800; font-size: 1.3rem;
       background: linear-gradient(135deg, var(--accent), var(--ok));
-      box-shadow: 0 10px 24px var(--ring);
     }
     h1 { margin: 0; text-align: center; font-size: 1.35rem; }
     .subtitle { text-align: center; color: var(--muted); font-size: 0.8rem; margin: 5px 0 14px; }
@@ -77,7 +76,6 @@
       border: 1.6px solid var(--gold-border);
       background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.42) 100%);
       color: var(--text); font-size: 15px; line-height: 1.4; outline: none;
-      box-shadow: inset 0 2px 5px rgba(0,0,0,0.55), 0 4px 0 rgba(120,88,12,0.65), 0 8px 18px rgba(0,0,0,0.42);
     }
     input:focus { border-color: var(--gold-bright); }
 
@@ -148,25 +146,28 @@
       border: 1.5px solid var(--gold-border); aspect-ratio: 4 / 3;
     }
     .video-stage.active { display: block; }
-    .video-stage.pseudo-fullscreen {
+    .video-stage.pseudo-fullscreen,
+    .video-stage:fullscreen {
       position: fixed; inset: 0; margin: 0; z-index: 9999;
       border-radius: 0; aspect-ratio: auto; width: 100vw; height: 100dvh;
     }
     #remoteVideo { width: 100%; height: 100%; object-fit: cover; display: block; background: #020617; }
     #localVideo {
       position: absolute; right: 12px; bottom: 12px;
-      width: 96px; height: 128px; object-fit: cover;
+      width: 104px; height: 138px; object-fit: cover;
       border-radius: 14px; border: 1.5px solid var(--gold-bright);
-      background: #0f172a; transform: scaleX(-1);
+      background: #0f172a; transform: scaleX(-1); cursor: pointer;
     }
     #localVideo.no-mirror { transform: none; }
-    .fs-exit-btn {
-      display: none; position: absolute; top: 14px; right: 14px; z-index: 10000;
-      border: 1px solid rgba(255,255,255,0.3); background: rgba(15,23,42,0.8);
-      color: #fff; border-radius: 999px; padding: 8px 13px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    .fs-controls {
+      display: none; position: absolute; top: 14px; right: 14px; z-index: 10000; gap: 8px;
     }
-    .video-stage.pseudo-fullscreen .fs-exit-btn,
-    .video-stage:fullscreen .fs-exit-btn { display: block; }
+    .video-stage.pseudo-fullscreen .fs-controls,
+    .video-stage:fullscreen .fs-controls { display: flex; }
+    .fs-btn-mini {
+      border: 1px solid rgba(255,255,255,0.3); background: rgba(15,23,42,0.82);
+      color: #fff; border-radius: 999px; padding: 8px 12px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
 
     .dial-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
     .dial-btn {
@@ -225,7 +226,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">Zero Server Storage • P2P Chat &amp; Fullscreen Video</div>
+        <div class="subtitle">Auto-Delete Chat • Fullscreen Video • P2P Files</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -257,7 +258,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v3.0 • Zero Storage P2P • Mob No: 6000085522</div>
+        <div class="footer-note">Build v3.1 • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -273,13 +274,13 @@
         <div class="top-btns">
           <button id="voiceBtn" class="pill-btn pill-call" type="button">Call</button>
           <button id="videoBtn" class="pill-btn pill-video" type="button">Video</button>
-          <button id="clearLocalBtn" class="pill-btn" type="button">Clear</button>
+          <button id="clearChatBtn" class="pill-btn" type="button">Clear</button>
           <button id="signOutBtn" class="pill-btn" type="button">Exit</button>
         </div>
       </div>
 
       <div class="theme-bar">
-        <span>Zero-Storage P2P</span>
+        <span>Auto-Clean Relay</span>
         <div class="theme-pills">
           <button class="theme-pill active" type="button" data-theme="ocean">Ocean</button>
           <button class="theme-pill" type="button" data-theme="emerald">Emerald</button>
@@ -308,11 +309,15 @@
           <span class="call-timer" id="callTimer">00:00</span>
         </div>
         <div id="videoStage" class="video-stage">
-          <button id="fsExitBtn" class="fs-exit-btn" type="button">Exit Fullscreen</button>
+          <div class="fs-controls">
+            <button id="fsMuteBtn" class="fs-btn-mini" type="button">Mute</button>
+            <button id="fsFlipBtn" class="fs-btn-mini" type="button">Flip</button>
+            <button id="fsExitBtn" class="fs-btn-mini" type="button">Exit Full</button>
+          </div>
           <video id="remoteVideo" autoplay playsinline></video>
-          <video id="localVideo" autoplay playsinline muted></video>
+          <video id="localVideo" autoplay playsinline muted title="Tap to swap"></video>
         </div>
-        <div class="call-stats" id="callStats">P2P: waiting</div>
+        <div class="call-stats" id="callStats">ICE: waiting</div>
         <div class="dial-controls">
           <button id="muteBtn" class="dial-btn dial-mute" type="button">Mute</button>
           <button id="camBtn" class="dial-btn dial-cam" type="button">Cam OFF</button>
@@ -328,7 +333,7 @@
       <form id="msgForm" class="composer">
         <input id="fileInput" type="file" style="display:none;" />
         <button id="attachBtn" type="button">+</button>
-        <input id="msgInput" type="text" placeholder="Message (P2P / Local)..." autocomplete="off" />
+        <input id="msgInput" type="text" placeholder="Message..." autocomplete="off" />
         <button type="submit">Send</button>
       </form>
     </section>
@@ -342,8 +347,8 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore, collection, addDoc, getDocs, deleteDoc,
-      onSnapshot, doc, setDoc
+      getFirestore, collection, addDoc, getDocs, deleteDoc, updateDoc,
+      query, orderBy, limit, onSnapshot, serverTimestamp, doc, setDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -401,7 +406,7 @@
     const msgInput = document.getElementById("msgInput");
     const fileInput = document.getElementById("fileInput");
     const attachBtn = document.getElementById("attachBtn");
-    const clearLocalBtn = document.getElementById("clearLocalBtn");
+    const clearChatBtn = document.getElementById("clearChatBtn");
     const signOutBtn = document.getElementById("signOutBtn");
     const voiceBtn = document.getElementById("voiceBtn");
     const videoBtn = document.getElementById("videoBtn");
@@ -409,6 +414,8 @@
     const camBtn = document.getElementById("camBtn");
     const flipBtn = document.getElementById("flipBtn");
     const fsBtn = document.getElementById("fsBtn");
+    const fsMuteBtn = document.getElementById("fsMuteBtn");
+    const fsFlipBtn = document.getElementById("fsFlipBtn");
     const fsExitBtn = document.getElementById("fsExitBtn");
     const spkBtn = document.getElementById("spkBtn");
     const hangupBtn = document.getElementById("hangupBtn");
@@ -425,63 +432,14 @@
     const acceptCallBtn = document.getElementById("acceptCallBtn");
     const declineCallBtn = document.getElementById("declineCallBtn");
 
-    let unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
+    let unsubMsgs = null, unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
     let presenceTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null;
     let pc = null, dataChannel = null, localStream = null, remoteStream = null, ringCtx = null;
     let latestCallData = null, remoteIceQueue = [];
-    let isMuted = false, camOff = false, speakerBoost = false, callBusy = false;
+    let isMuted = false, camOff = false, speakerBoost = false, callBusy = false, videoSwapped = false;
     let activeCallId = null, activeCallMode = "audio", callSeconds = 0, facingMode = "user";
-    let localMessages = [];
-
-    function loadLocalMessages() {
-      try { localMessages = JSON.parse(sessionStorage.getItem("ab_p2p_msgs") || "[]"); }
-      catch (_) { localMessages = []; }
-      renderMessages();
-    }
-
-    function saveLocalMessages() {
-      try { sessionStorage.setItem("ab_p2p_msgs", JSON.stringify(localMessages.slice(-80))); } catch (_) {}
-    }
-
-    function renderMessages() {
-      const myEmail = auth.currentUser?.email || "";
-      const frag = document.createDocumentFragment();
-      localMessages.forEach((m) => {
-        const isMine = m.sender === myEmail;
-        const div = document.createElement("div");
-        div.className = "msg" + (isMine ? " mine" : "");
-
-        const meta = document.createElement("div");
-        meta.className = "msg-meta";
-        meta.textContent = m.sender || "";
-        div.appendChild(meta);
-
-        if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
-        if (typeof m.fileData === "string" && m.fileData.startsWith("data:") && m.fileName) {
-          const link = document.createElement("a");
-          link.href = m.fileData; link.download = String(m.fileName);
-          link.textContent = `📎 ${m.fileName}`;
-          link.style.color = "#e2e8f0"; link.style.display = "inline-block"; link.style.marginTop = "4px";
-          div.appendChild(link);
-        }
-        if (isMine) {
-          const receipt = document.createElement("div");
-          const isSeen = Boolean(m.seen);
-          receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
-          receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
-          div.appendChild(receipt);
-        }
-        frag.appendChild(div);
-      });
-      messagesEl.replaceChildren(frag);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    clearLocalBtn.addEventListener("click", () => {
-      localMessages = [];
-      saveLocalMessages();
-      renderMessages();
-    });
+    const seenDocIds = new Set();
+    let p2pFiles = [];
 
     function playRingTone() {
       try {
@@ -533,9 +491,10 @@
 
     function detachListeners() {
       stopRingAlert();
-      [unsubCall, unsubRemoteIce, unsubPresence].forEach((fn) => { if (fn) fn(); });
-      unsubCall = unsubRemoteIce = unsubPresence = null;
+      [unsubMsgs, unsubCall, unsubRemoteIce, unsubPresence].forEach((fn) => { if (fn) fn(); });
+      unsubMsgs = unsubCall = unsubRemoteIce = unsubPresence = null;
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      seenDocIds.clear();
     }
 
     function startPresence(email) {
@@ -573,7 +532,7 @@
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
       if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
       callTimer.textContent = "00:00";
-      callStats.textContent = "P2P: waiting";
+      callStats.textContent = "ICE: waiting";
     }
 
     function startStatsLoop() {
@@ -587,10 +546,26 @@
             if (rep.type === "candidate-pair" && rep.nominated && typeof rep.currentRoundTripTime === "number") rttMs = Math.round(rep.currentRoundTripTime * 1000);
             if (rep.type === "remote-inbound-rtp" && typeof rep.packetsLost === "number") lost = rep.packetsLost;
           });
-          callStats.textContent = `P2P: ${pc.iceConnectionState}${rttMs !== null ? ` • RTT ${rttMs}ms` : ""} • Loss ${lost}`;
+          callStats.textContent = `ICE: ${pc.iceConnectionState}${rttMs !== null ? ` • RTT ${rttMs}ms` : ""} • Loss ${lost}`;
         } catch (_) {}
       }, 2500);
     }
+
+    function applyVideoLayout() {
+      if (!videoSwapped) {
+        remoteVideo.srcObject = remoteStream;
+        localVideo.srcObject = localStream && localStream.getVideoTracks().length ? localStream : null;
+      } else {
+        remoteVideo.srcObject = localStream && localStream.getVideoTracks().length ? localStream : null;
+        localVideo.srcObject = remoteStream;
+      }
+      localVideo.classList.toggle("no-mirror", facingMode !== "user");
+    }
+
+    localVideo.addEventListener("click", () => {
+      videoSwapped = !videoSwapped;
+      applyVideoLayout();
+    });
 
     function showCallDock(stateText, mode) {
       stopRingAlert();
@@ -619,25 +594,25 @@
         return;
       }
       try {
-        if (videoStage.requestFullscreen) {
-          await videoStage.requestFullscreen();
-        } else {
-          videoStage.classList.add("pseudo-fullscreen");
-        }
+        if (videoStage.requestFullscreen) await videoStage.requestFullscreen();
+        else videoStage.classList.add("pseudo-fullscreen");
       } catch (_) {
         videoStage.classList.add("pseudo-fullscreen");
       }
+      remoteVideo.play().catch(() => {});
     });
     fsExitBtn.addEventListener("click", exitFullscreenSafe);
 
     function hideCallDock() {
       exitFullscreenSafe();
+      videoSwapped = false;
       callDock.style.display = "none";
       videoStage.classList.remove("active");
       voiceBtn.style.display = "inline-block";
       videoBtn.style.display = "inline-block";
       isMuted = false; camOff = false; speakerBoost = false; facingMode = "user";
       muteBtn.textContent = "Mute"; muteBtn.classList.remove("active");
+      fsMuteBtn.textContent = "Mute";
       camBtn.textContent = "Cam OFF"; camBtn.classList.remove("off");
       localVideo.classList.remove("no-mirror");
       spkBtn.textContent = "Speaker";
@@ -668,10 +643,99 @@
         peerTitle.textContent = localStorage.getItem("ab_partner_name") || "Partner";
         userSub.textContent = user.email;
         showScreen("chat");
-        loadLocalMessages();
+        subscribeMessages(user.email);
         listenCall(user.email);
         startPresence(user.email);
       } else { detachListeners(); latestCallData = null; showScreen("login"); }
+    });
+
+    function renderAllMessages(firestoreDocs, myEmail) {
+      const frag = document.createDocumentFragment();
+      firestoreDocs.forEach((d) => {
+        const m = d.data;
+        const isMine = m.sender === myEmail;
+        const div = document.createElement("div");
+        div.className = "msg" + (isMine ? " mine" : "");
+
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = m.sender || "";
+        div.appendChild(meta);
+
+        if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
+        if (isMine) {
+          const receipt = document.createElement("div");
+          const isSeen = Boolean(m.readAt);
+          receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
+          receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
+          div.appendChild(receipt);
+        }
+        frag.appendChild(div);
+      });
+
+      p2pFiles.forEach((f) => {
+        const isMine = f.sender === myEmail;
+        const div = document.createElement("div");
+        div.className = "msg" + (isMine ? " mine" : "");
+        const meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = `${f.sender} • P2P File`;
+        div.appendChild(meta);
+        const link = document.createElement("a");
+        link.href = f.fileData; link.download = f.fileName;
+        link.textContent = `📎 ${f.fileName}`;
+        link.style.color = "#e2e8f0";
+        div.appendChild(link);
+        frag.appendChild(div);
+      });
+
+      messagesEl.replaceChildren(frag);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    let cachedDocs = [];
+    function subscribeMessages(myEmail) {
+      if (unsubMsgs) unsubMsgs();
+      const q = query(collection(db, "rooms", ROOM_ID, "messages"), orderBy("createdAt", "asc"), limit(100));
+      unsubMsgs = onSnapshot(q, (snap) => {
+        cachedDocs = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+        renderAllMessages(cachedDocs, myEmail);
+
+        snap.docChanges().forEach(async (ch) => {
+          const d = ch.doc;
+          const m = d.data();
+          if (m.sender !== myEmail && !m.readAt && !seenDocIds.has(d.id)) {
+            seenDocIds.add(d.id);
+            try {
+              await updateDoc(doc(db, "rooms", ROOM_ID, "messages", d.id), { readAt: Date.now(), readBy: myEmail });
+              // Zero-storage auto-delete after peer sees it
+              setTimeout(() => { deleteDoc(doc(db, "rooms", ROOM_ID, "messages", d.id)).catch(() => {}); }, 2500);
+            } catch (_) {}
+          }
+        });
+      }, (err) => { messagesEl.innerHTML = `<div class="msg">Chat error: ${err.message}</div>`; });
+    }
+
+    clearChatBtn.addEventListener("click", async () => {
+      p2pFiles = [];
+      try {
+        const snap = await getDocs(collection(db, "rooms", ROOM_ID, "messages"));
+        await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+      } catch (_) {}
+      renderAllMessages([], auth.currentUser?.email || "");
+    });
+
+    msgForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      const text = msgInput.value.trim();
+      if (!user || !text) return;
+      msgInput.value = "";
+      try {
+        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+          sender: user.email, text, createdAt: serverTimestamp(), readAt: null, readBy: null
+        });
+      } catch (err) { userSub.textContent = "Send failed: " + err.message; }
     });
 
     function bindDataChannel(dc) {
@@ -679,61 +743,30 @@
       dc.onmessage = (ev) => {
         try {
           const payload = JSON.parse(ev.data);
-          if (payload.type === "seen" && payload.id) {
-            const target = localMessages.find((m) => m.id === payload.id);
-            if (target) { target.seen = true; saveLocalMessages(); renderMessages(); }
-            return;
-          }
-          if (payload.type === "msg") {
-            localMessages.push({ id: payload.id, sender: payload.sender, text: payload.text, fileName: payload.fileName, fileData: payload.fileData, seen: true });
-            saveLocalMessages();
-            renderMessages();
-            if (dc.readyState === "open") dc.send(JSON.stringify({ type: "seen", id: payload.id }));
+          if (payload.type === "file" && payload.fileData && payload.fileName) {
+            p2pFiles.push(payload);
+            renderAllMessages(cachedDocs, auth.currentUser?.email || "");
           }
         } catch (_) {}
       };
     }
-
-    function sendP2pPayload(payload) {
-      if (dataChannel && dataChannel.readyState === "open") {
-        dataChannel.send(JSON.stringify(payload));
-        return true;
-      }
-      return false;
-    }
-
-    msgForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const user = auth.currentUser;
-      const text = msgInput.value.trim();
-      if (!user || !text) return;
-      msgInput.value = "";
-      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const msg = { id, sender: user.email, text, seen: false };
-      localMessages.push(msg);
-      saveLocalMessages();
-      renderMessages();
-
-      const sent = sendP2pPayload({ type: "msg", id, sender: user.email, text });
-      if (!sent) {
-        userSub.textContent = "Saved locally — Call/Video കണക്ട് ആകുമ്പോൾ P2P അയക്കാം";
-      }
-    });
 
     attachBtn.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", () => {
       const user = auth.currentUser;
       const file = fileInput.files?.[0];
       if (!user || !file) return;
-      if (file.size > MAX_P2P_FILE_BYTES) { alert("P2P-ൽ 2MB-ൽ താഴെയുള്ള ഫയൽ മാത്രം തിരഞ്ഞെടുക്കുക."); fileInput.value = ""; return; }
+      if (file.size > MAX_P2P_FILE_BYTES) { alert("P2P ഫയൽ 2MB-ൽ താഴെ ആയിരിക്കണം."); fileInput.value = ""; return; }
       const reader = new FileReader();
       reader.onload = () => {
-        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        localMessages.push({ id, sender: user.email, fileName: file.name, fileData: reader.result, seen: false });
-        saveLocalMessages();
-        renderMessages();
-        const sent = sendP2pPayload({ type: "msg", id, sender: user.email, fileName: file.name, fileData: reader.result });
-        if (!sent) userSub.textContent = "Call/Video കണക്ട് ആകുമ്പോൾ ഫയൽ P2P ആയി പോകും";
+        const payload = { type: "file", sender: user.email, fileName: file.name, fileData: reader.result };
+        p2pFiles.push(payload);
+        renderAllMessages(cachedDocs, user.email);
+        if (dataChannel && dataChannel.readyState === "open") {
+          dataChannel.send(JSON.stringify(payload));
+        } else {
+          userSub.textContent = "Call/Video കണക്ട് ആകുമ്പോൾ ഫയൽ P2P ആയി അയക്കാം";
+        }
         fileInput.value = "";
       };
       reader.readAsDataURL(file);
@@ -762,18 +795,15 @@
 
     async function acquireMedia(mode) {
       const audioConstraints = {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-        channelCount: 1,
-        sampleRate: 48000
+        echoCancellation: true, noiseSuppression: true, autoGainControl: true,
+        channelCount: 1, sampleRate: 48000
       };
       if (mode === "video") {
         try {
           return {
             stream: await navigator.mediaDevices.getUserMedia({
               audio: audioConstraints,
-              video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }
+              video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } }
             }),
             resolvedMode: "video"
           };
@@ -793,30 +823,21 @@
         resolvedMode = acquired.resolvedMode;
       }
 
-      const hasVideo = Boolean(localStream && localStream.getVideoTracks().length > 0);
-      localVideo.srcObject = hasVideo ? localStream : null;
-      localVideo.classList.toggle("no-mirror", facingMode !== "user");
-
       remoteStream = new MediaStream();
-      remoteVideo.srcObject = remoteStream;
       remoteVideo.muted = false;
+      applyVideoLayout();
 
       pc = new RTCPeerConnection(buildRtcConfig());
       remoteIceQueue = [];
       localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
 
-      if (isCaller) {
-        bindDataChannel(pc.createDataChannel("ab-p2p", { ordered: true }));
-      } else {
-        pc.ondatachannel = (ev) => bindDataChannel(ev.channel);
-      }
+      if (isCaller) bindDataChannel(pc.createDataChannel("ab-p2p", { ordered: true }));
+      else pc.ondatachannel = (ev) => bindDataChannel(ev.channel);
 
       pc.ontrack = (ev) => {
-        if (ev.streams && ev.streams[0]) { remoteStream = ev.streams[0]; remoteVideo.srcObject = remoteStream; }
-        else if (ev.track && !remoteStream.getTracks().some((t) => t.id === ev.track.id)) {
-          remoteStream.addTrack(ev.track);
-          remoteVideo.srcObject = remoteStream;
-        }
+        if (ev.streams && ev.streams[0]) remoteStream = ev.streams[0];
+        else if (ev.track && !remoteStream.getTracks().some((t) => t.id === ev.track.id)) remoteStream.addTrack(ev.track);
+        applyVideoLayout();
         remoteVideo.play().catch(() => {});
       };
 
@@ -828,7 +849,7 @@
       pc.oniceconnectionstatechange = async () => {
         if (!pc) return;
         const st = pc.iceConnectionState;
-        callStats.textContent = `P2P: ${st}`;
+        callStats.textContent = `ICE: ${st}`;
         if (st === "connected" || st === "completed") {
           clearDisconnectTimer();
           callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected";
@@ -936,13 +957,16 @@
 
     declineCallBtn.addEventListener("click", async () => { incomingBox.style.display = "none"; await cleanupCall(true); });
 
-    muteBtn.addEventListener("click", () => {
+    function toggleMute() {
       if (!localStream) return;
       isMuted = !isMuted;
       localStream.getAudioTracks().forEach((t) => { t.enabled = !isMuted; });
       muteBtn.textContent = isMuted ? "Muted" : "Mute";
       muteBtn.classList.toggle("active", isMuted);
-    });
+      fsMuteBtn.textContent = isMuted ? "Muted" : "Mute";
+    }
+    muteBtn.addEventListener("click", toggleMute);
+    fsMuteBtn.addEventListener("click", toggleMute);
 
     camBtn.addEventListener("click", () => {
       if (!localStream) return;
@@ -954,21 +978,22 @@
       camBtn.classList.toggle("off", camOff);
     });
 
-    flipBtn.addEventListener("click", async () => {
+    async function flipCamera() {
       if (!pc || !localStream || !localStream.getVideoTracks().length) return;
       const prevFacing = facingMode;
       facingMode = facingMode === "user" ? "environment" : "user";
       try {
-        const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
         const nextTrack = nextStream.getVideoTracks()[0];
         const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
         if (sender && nextTrack) await sender.replaceTrack(nextTrack);
         localStream.getVideoTracks().forEach((t) => { t.stop(); localStream.removeTrack(t); });
         localStream.addTrack(nextTrack);
-        localVideo.srcObject = localStream;
-        localVideo.classList.toggle("no-mirror", facingMode !== "user");
+        applyVideoLayout();
       } catch (_) { facingMode = prevFacing; }
-    });
+    }
+    flipBtn.addEventListener("click", flipCamera);
+    fsFlipBtn.addEventListener("click", flipCamera);
 
     spkBtn.addEventListener("click", async () => {
       speakerBoost = !speakerBoost;
