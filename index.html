@@ -99,4 +99,370 @@
       width: auto;
       margin: 0;
       padding: 7px 11px;
-      font-size
+      font-size: 0.82rem;
+      background: #334155;
+    }
+    .btn-call { background: #059669; }
+    #callStatus {
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      color: var(--ok);
+      background: #0b1324;
+      border-bottom: 1px solid var(--border);
+      display: none;
+    }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.93rem;
+      word-break: break-word;
+    }
+    .msg.mine { align-self: flex-end; background: #1d4ed8; border-color: #2563eb; }
+    .msg-meta { font-size: 0.72rem; opacity: 0.78; margin-bottom: 4px; }
+    .composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+    }
+    .composer input[type="text"] { flex: 1; margin: 0; }
+    .composer button { width: auto; margin: 0; padding: 10px 14px; }
+  </style>
+</head>
+<body>
+  <!-- 1. Login & Partner Name (Direct entry, lock removed) -->
+  <section id="loginScreen" class="screen active">
+    <div class="login-card">
+      <h1>AB Connect Login</h1>
+      <form id="loginForm" novalidate>
+        <label for="emailInput">Email (A or B)</label>
+        <input id="emailInput" type="email" value="app-a@abconnect.example" required />
+
+        <label for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" required />
+
+        <label for="partnerInput">Partner Display Name</label>
+        <input id="partnerInput" type="text" value="shamla" />
+
+        <button id="signInBtn" type="submit">Sign In</button>
+        <div id="loginErr" role="alert"></div>
+      </form>
+      <div class="footer-note">App created by Mob No: 6000085522</div>
+    </div>
+  </section>
+
+  <!-- 2. Chat + Voice Call + File Share -->
+  <section id="chatScreen" class="screen">
+    <div class="topbar">
+      <div class="topbar-title" id="chatHeader">AB Connect</div>
+      <div class="topbar-actions">
+        <button id="voiceBtn" class="btn-sm btn-call" type="button">Voice Call</button>
+        <button id="hangupBtn" class="btn-sm" type="button" style="display:none;">End</button>
+        <button id="signOutBtn" class="btn-sm" type="button">Sign Out</button>
+      </div>
+    </div>
+    <div id="callStatus"></div>
+    <div id="messages"></div>
+    <form id="msgForm" class="composer">
+      <input id="fileInput" type="file" style="display:none;" />
+      <button id="attachBtn" type="button">File</button>
+      <input id="msgInput" type="text" placeholder="Type a message..." autocomplete="off" />
+      <button type="submit">Send</button>
+    </form>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      query,
+      orderBy,
+      limit,
+      onSnapshot,
+      serverTimestamp,
+      doc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCvcX2OwCBbNEmHgPinjGCgVCWWK238V6Q",
+      authDomain: "messaging-app-17561.firebaseapp.com",
+      projectId: "messaging-app-17561",
+      storageBucket: "messaging-app-17561.firebasestorage.app",
+      messagingSenderId: "317734510803",
+      appId: "1:317734510803:web:9d02daeb1b7f539059b426"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ROOM_ID = "ab-private-room";
+    const loginScreen = document.getElementById("loginScreen");
+    const chatScreen = document.getElementById("chatScreen");
+    const loginForm = document.getElementById("loginForm");
+    const signInBtn = document.getElementById("signInBtn");
+    const loginErr = document.getElementById("loginErr");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const partnerInput = document.getElementById("partnerInput");
+    const chatHeader = document.getElementById("chatHeader");
+    const messagesEl = document.getElementById("messages");
+    const msgForm = document.getElementById("msgForm");
+    const msgInput = document.getElementById("msgInput");
+    const fileInput = document.getElementById("fileInput");
+    const attachBtn = document.getElementById("attachBtn");
+    const signOutBtn = document.getElementById("signOutBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const hangupBtn = document.getElementById("hangupBtn");
+    const callStatus = document.getElementById("callStatus");
+
+    let unsubMsgs = null;
+    let unsubCall = null;
+    let pc = null;
+    let localStream = null;
+    let remoteAudio = null;
+
+    window.addEventListener("error", (e) => {
+      loginErr.textContent = "Script error: " + (e.message || e.filename);
+    });
+    window.addEventListener("unhandledrejection", (e) => {
+      loginErr.textContent = "Promise error: " + (e.reason?.message || e.reason);
+    });
+
+    function showScreen(which) {
+      loginScreen.classList.toggle("active", which === "login");
+      chatScreen.classList.toggle("active", which === "chat");
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const partner = partnerInput.value.trim() || "Partner";
+
+      if (!email || !password) {
+        loginErr.textContent = "Email-ഉം Password-ഉം നൽകുക.";
+        return;
+      }
+
+      localStorage.setItem("ab_partner_name", partner);
+      signInBtn.disabled = true;
+      signInBtn.textContent = "Signing in...";
+      loginErr.textContent = "";
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        loginErr.textContent = `${err.code || "auth-error"}: ${err.message || err}`;
+      } finally {
+        signInBtn.disabled = false;
+        signInBtn.textContent = "Sign In";
+      }
+    });
+
+    signOutBtn.addEventListener("click", async () => {
+      cleanupCall();
+      if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+      await signOut(auth);
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        const partner = localStorage.getItem("ab_partner_name") || "Partner";
+        chatHeader.textContent = `${user.email} ↔ ${partner}`;
+        showScreen("chat");
+        subscribeMessages(user.email);
+        listenCall(user.email);
+      } else {
+        if (unsubMsgs) { unsubMsgs(); unsubMsgs = null; }
+        if (unsubCall) { unsubCall(); unsubCall = null; }
+        showScreen("login");
+      }
+    });
+
+    function subscribeMessages(myEmail) {
+      if (unsubMsgs) unsubMsgs();
+      const q = query(
+        collection(db, "rooms", ROOM_ID, "messages"),
+        orderBy("createdAt", "asc"),
+        limit(100)
+      );
+      unsubMsgs = onSnapshot(q, (snap) => {
+        messagesEl.innerHTML = "";
+        snap.forEach((d) => {
+          const m = d.data();
+          const div = document.createElement("div");
+          div.className = "msg" + (m.sender === myEmail ? " mine" : "");
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+          meta.textContent = m.sender || "";
+          div.appendChild(meta);
+
+          if (m.text) {
+            const p = document.createElement("div");
+            p.textContent = m.text;
+            div.appendChild(p);
+          }
+          if (m.fileData && m.fileName) {
+            const link = document.createElement("a");
+            link.href = m.fileData;
+            link.download = m.fileName;
+            link.textContent = `📎 ${m.fileName}`;
+            link.style.color = "#93c5fd";
+            link.style.display = "inline-block";
+            link.style.marginTop = "4px";
+            div.appendChild(link);
+          }
+          messagesEl.appendChild(div);
+        });
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }, (err) => {
+        messagesEl.innerHTML = `<div class="msg">Firestore error: ${err.message}</div>`;
+      });
+    }
+
+    msgForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const user = auth.currentUser;
+      const text = msgInput.value.trim();
+      if (!user || !text) return;
+      msgInput.value = "";
+      await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+        sender: user.email,
+        text,
+        createdAt: serverTimestamp()
+      });
+    });
+
+    attachBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const user = auth.currentUser;
+      const file = fileInput.files?.[0];
+      if (!user || !file) return;
+      if (file.size > 700 * 1024) {
+        alert("700KB-ൽ താഴെയുള്ള ഫയൽ മാത്രം തിരഞ്ഞെടുക്കുക.");
+        fileInput.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+          sender: user.email,
+          fileName: file.name,
+          fileData: reader.result,
+          createdAt: serverTimestamp()
+        });
+        fileInput.value = "";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Basic WebRTC Voice Signaling via Firestore
+    const callDocRef = doc(db, "rooms", ROOM_ID, "call", "room");
+    const rtcConfig = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+    function setCallBanner(text) {
+      callStatus.textContent = text;
+      callStatus.style.display = text ? "block" : "none";
+    }
+
+    async function ensureMic() {
+      if (!localStream) {
+        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      }
+      if (!remoteAudio) {
+        remoteAudio = new Audio();
+        remoteAudio.autoplay = true;
+      }
+      pc = new RTCPeerConnection(rtcConfig);
+      localStream.getTracks().forEach((t) => pc.addTrack(t, localStream));
+      pc.ontrack = (ev) => { remoteAudio.srcObject = ev.streams[0]; };
+    }
+
+    voiceBtn.addEventListener("click", async () => {
+      try {
+        await ensureMic();
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await setDoc(callDocRef, {
+          caller: auth.currentUser.email,
+          offer: { type: offer.type, sdp: offer.sdp },
+          answer: null,
+          updatedAt: Date.now()
+        });
+        voiceBtn.style.display = "none";
+        hangupBtn.style.display = "inline-block";
+        setCallBanner("Calling...");
+      } catch (err) {
+        setCallBanner("Call error: " + err.message);
+      }
+    });
+
+    function listenCall(myEmail) {
+      if (unsubCall) unsubCall();
+      unsubCall = onSnapshot(callDocRef, async (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (!data.offer) {
+          setCallBanner("");
+          return;
+        }
+        if (data.caller !== myEmail && !data.answer && !pc) {
+          try {
+            await ensureMic();
+            await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await setDoc(callDocRef, {
+              ...data,
+              answer: { type: answer.type, sdp: answer.sdp }
+            });
+            voiceBtn.style.display = "none";
+            hangupBtn.style.display = "inline-block";
+            setCallBanner("Voice call connected");
+          } catch (err) {
+            setCallBanner("Answer error: " + err.message);
+          }
+        } else if (data.caller === myEmail && data.answer && pc && !pc.currentRemoteDescription) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+          setCallBanner("Voice call connected");
+        }
+      });
+    }
+
+    async function cleanupCall() {
+      if (pc) { pc.close(); pc = null; }
+      if (localStream) { localStream.getTracks().forEach((t) => t.stop()); localStream = null; }
+      voiceBtn.style.display = "inline-block";
+      hangupBtn.style.display = "none";
+      setCallBanner("");
+      try {
+        if (auth.currentUser) await setDoc(callDocRef, { offer: null, answer: null });
+      } catch (_) {}
+    }
+
+    hangupBtn.addEventListener("click", cleanupCall);
+  </script>
+</body>
+</html>
