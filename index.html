@@ -204,7 +204,12 @@
     }
     .msg-meta { font-size: 11.5px; line-height: 1.2; color: #E2E8F0; margin-bottom: 4px; opacity: 0.88; }
     .msg.mine .msg-meta { color: var(--gold-bright); }
-    .msg-receipt { font-size: 11.5px; line-height: 1.2; font-weight: 700; margin-top: 5px; text-align: right; }
+    .msg-footer {
+      display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+      margin-top: 5px; font-size: 11px; line-height: 1.2;
+    }
+    .msg-time { color: #CBD5E1; opacity: 0.85; font-variant-numeric: tabular-nums; }
+    .msg-receipt { font-weight: 700; }
     .msg-receipt.sent { color: #F8FAFC; opacity: 0.9; }
     .msg-receipt.seen { color: #22C55E; text-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
 
@@ -443,6 +448,35 @@
     let cachedDocs = [];
     let p2pFiles = [];
 
+    function formatMsgTime(ts) {
+      const ms = typeof ts === "number" ? ts : (ts?.toMillis ? ts.toMillis() : (ts ? new Date(ts).getTime() : NaN));
+      if (!Number.isFinite(ms)) return "";
+      return new Date(ms).toLocaleTimeString("en-IN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true,
+        timeZone: "Asia/Kolkata"
+      });
+    }
+
+    function appendFooter(div, timeMs, isMine, isSeen) {
+      const footer = document.createElement("div");
+      footer.className = "msg-footer";
+
+      const timeEl = document.createElement("span");
+      timeEl.className = "msg-time";
+      timeEl.textContent = formatMsgTime(timeMs);
+      footer.appendChild(timeEl);
+
+      if (isMine) {
+        const receipt = document.createElement("span");
+        receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
+        receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
+        footer.appendChild(receipt);
+      }
+      div.appendChild(footer);
+    }
+
     function localStoreKey(email) {
       return `ab_msgs_24h_${(email || "default").replace(/[^a-zA-Z0-9]/g, "_")}`;
     }
@@ -499,13 +533,7 @@
         div.appendChild(meta);
 
         if (m.text) { const p = document.createElement("div"); p.textContent = m.text; div.appendChild(p); }
-        if (isMine) {
-          const receipt = document.createElement("div");
-          const isSeen = Boolean(m.readAt);
-          receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
-          receipt.textContent = isSeen ? "✓✓ Seen" : "✓ Sent";
-          div.appendChild(receipt);
-        }
+        appendFooter(div, m.createdAtMs, isMine, Boolean(m.readAt));
         frag.appendChild(div);
       });
 
@@ -522,6 +550,7 @@
         link.textContent = `📎 ${f.fileName}`;
         link.style.color = "#e2e8f0";
         div.appendChild(link);
+        appendFooter(div, f.createdAtMs, false, false);
         frag.appendChild(div);
       });
 
@@ -805,7 +834,7 @@
         try {
           const payload = JSON.parse(ev.data);
           if (payload.type === "file" && payload.fileData && payload.fileName) {
-            p2pFiles.push({ ...payload, createdAtMs: Date.now() });
+            p2pFiles.push({ ...payload, createdAtMs: payload.createdAtMs || Date.now() });
             renderMessages(auth.currentUser?.email || "", cachedDocs);
           }
         } catch (_) {}
@@ -820,7 +849,8 @@
       if (file.size > MAX_P2P_FILE_BYTES) { alert("P2P ഫയൽ 2MB-ൽ താഴെ ആയിരിക്കണം."); fileInput.value = ""; return; }
       const reader = new FileReader();
       reader.onload = () => {
-        const payload = { type: "file", sender: user.email, fileName: file.name, fileData: reader.result, createdAtMs: Date.now() };
+        const nowMs = Date.now();
+        const payload = { type: "file", sender: user.email, fileName: file.name, fileData: reader.result, createdAtMs: nowMs };
         p2pFiles.push(payload);
         renderMessages(user.email, cachedDocs);
         if (dataChannel && dataChannel.readyState === "open") {
