@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=3.5" />
+  <link rel="manifest" href="./manifest.json?v=3.6" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -326,7 +326,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v3.5 • 1h Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v3.6 • 1h Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -625,7 +625,7 @@
     function updateStatusLine() {
       if (!currentUserEmail) return;
       presenceDot.classList.toggle("online", peerOnlineState);
-      if (peerTypingState) userSub.innerHTML = `<span class="typing-text">Typing...</span>`;
+      if (peerTypingState) userSub.textContent = "Typing...";
       else if (peerOnlineState) userSub.textContent = "Online";
       else userSub.textContent = formatLastSeen(peerLastSeenMs);
     }
@@ -935,7 +935,6 @@
       document.addEventListener("visibilitychange", () => { if (auth.currentUser) ping(!document.hidden); });
       window.addEventListener("beforeunload", () => { if (auth.currentUser) ping(false); });
 
-      let lastSnap = null;
       const checkPeer = (snap) => {
         const now = Date.now();
         let peerOnline = false, peerTyping = false, lastSeen = 0;
@@ -943,15 +942,14 @@
           const data = d.data();
           if (data.email && data.email !== email) {
             if (data.lastSeen && data.lastSeen > lastSeen) lastSeen = data.lastSeen;
-            if (data.online !== false && now - (data.lastSeen || 0) < 120000) peerOnline = true;
+            if (data.online !== false && now - (data.lastSeen || 0) < 180000) peerOnline = true;
             if ((data.typingUntil || 0) > now) peerTyping = true;
           }
         });
         peerOnlineState = peerOnline; peerTypingState = peerTyping; peerLastSeenMs = lastSeen;
         updateStatusLine();
       };
-      unsubPresence = onSnapshot(collection(db, "rooms", ROOM_ID, "presence"), (snap) => { lastSnap = snap; checkPeer(snap); });
-      setInterval(() => { if (lastSnap) checkPeer(lastSnap); }, 1500);
+      unsubPresence = onSnapshot(collection(db, "rooms", ROOM_ID, "presence"), (snap) => checkPeer(snap));
     }
 
     msgInput.addEventListener("input", () => {
