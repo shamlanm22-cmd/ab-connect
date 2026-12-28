@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=3.2" />
+  <link rel="manifest" href="./manifest.json?v=3.4" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -103,8 +103,8 @@
     }
     .peer-info { min-width: 0; }
     .peer-name { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .peer-sub { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--muted); }
-    .presence-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; display: inline-block; }
+    .peer-sub { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .presence-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
     .presence-dot.online { background: var(--ok); }
     .typing-text { color: #34d399; font-weight: 600; }
     .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
@@ -217,14 +217,24 @@
     .msg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
     .msg-meta { font-size: 11.5px; line-height: 1.2; color: #E2E8F0; opacity: 0.88; }
     .msg.mine .msg-meta { color: var(--gold-bright); }
-    .msg-actions { display: inline-flex; gap: 4px; }
+    .msg-actions { display: inline-flex; gap: 4px; flex-wrap: wrap; }
     .msg-act-btn {
       border: 0; background: rgba(255,255,255,0.08); color: #e2e8f0;
       border-radius: 999px; padding: 1px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
     }
     .msg-act-btn.del { color: #fca5a5; }
+    .msg-quote {
+      border-left: 3px solid var(--gold-bright); padding: 4px 8px; margin-bottom: 6px;
+      border-radius: 8px; background: rgba(15, 23, 42, 0.55); font-size: 12px; color: #cbd5e1;
+    }
+    .msg-quote-sender { font-weight: 700; color: var(--gold-bright); font-size: 11px; }
     .msg-deleted { font-style: italic; color: #94a3b8; font-size: 0.88rem; }
     .msg-edited { font-size: 0.72rem; color: #94a3b8; margin-left: 5px; font-style: italic; }
+    .msg-reactions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .react-chip {
+      border: 1px solid rgba(255,255,255,0.16); background: rgba(15,23,42,0.7);
+      color: #f8fafc; border-radius: 999px; padding: 1px 7px; font-size: 11px; cursor: pointer;
+    }
     .msg-footer {
       display: flex; align-items: center; justify-content: flex-end; gap: 6px;
       margin-top: 5px; font-size: 11px; line-height: 1.2; flex-wrap: wrap;
@@ -234,6 +244,17 @@
     .msg-receipt { font-weight: 700; }
     .msg-receipt.sent { color: #F8FAFC; opacity: 0.9; }
     .msg-receipt.seen { color: #22C55E; text-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+
+    .reply-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 12px; background: rgba(15, 23, 42, 0.9); border-top: 1px solid var(--border);
+      font-size: 0.76rem; color: #e2e8f0;
+    }
+    .reply-banner.active { display: flex; }
+    .reply-cancel {
+      border: 0; background: rgba(255,255,255,0.12); color: #fff;
+      border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; cursor: pointer;
+    }
 
     .composer {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
@@ -253,7 +274,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">1h Read Auto-Clear • Saved Login • Video & P2P Files</div>
+        <div class="subtitle">1h Read Auto-Clear • Last Seen • Reply & Reactions</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -290,7 +311,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v3.3 • 1h Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v3.4 • 1h Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -362,6 +383,11 @@
 
       <div id="messages"></div>
 
+      <div id="replyBanner" class="reply-banner">
+        <div id="replyText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Replying...</div>
+        <button id="cancelReplyBtn" class="reply-cancel" type="button">✕</button>
+      </div>
+
       <form id="msgForm" class="composer">
         <input id="fileInput" type="file" style="display:none;" />
         <button id="attachBtn" type="button">+</button>
@@ -406,6 +432,14 @@
     const MAX_P2P_FILE_BYTES = 2 * 1024 * 1024;
     const CALL_START_TS = Date.now();
     const VALID_THEMES = ["ocean", "emerald", "sunset", "violet"];
+    const DISPLAY_NAMES = {
+      "app-a@abconnect.example": "Azeez",
+      "app-b@abconnect.example": "Shamla"
+    };
+
+    function labelForSender(email) {
+      return DISPLAY_NAMES[email] || email || "";
+    }
 
     function applyTheme(theme) {
       const next = VALID_THEMES.includes(theme) ? theme : "ocean";
@@ -433,7 +467,6 @@
     const turnUserInput = document.getElementById("turnUserInput");
     const turnPassInput = document.getElementById("turnPassInput");
 
-    // Persistent credential restore for this system
     const SAVED_CREDS_KEY = "ab_saved_creds_v1";
     function loadSavedCreds() {
       try {
@@ -465,6 +498,9 @@
     const userSub = document.getElementById("userSub");
     const presenceDot = document.getElementById("presenceDot");
     const messagesEl = document.getElementById("messages");
+    const replyBanner = document.getElementById("replyBanner");
+    const replyText = document.getElementById("replyText");
+    const cancelReplyBtn = document.getElementById("cancelReplyBtn");
     const msgForm = document.getElementById("msgForm");
     const msgInput = document.getElementById("msgInput");
     const fileInput = document.getElementById("fileInput");
@@ -501,10 +537,23 @@
     let latestCallData = null, remoteIceQueue = [];
     let isMuted = false, camOff = false, speakerBoost = false, callBusy = false, videoSwapped = false;
     let activeCallId = null, activeCallMode = "audio", callSeconds = 0, facingMode = "user";
-    let peerOnlineState = false, peerTypingState = false, currentUserEmail = "";
+    let peerOnlineState = false, peerTypingState = false, peerLastSeenMs = 0, currentUserEmail = "";
+    let replyTarget = null;
     const markedSeenIds = new Set();
     let cachedDocs = [];
     let p2pFiles = [];
+
+    function setReplyTarget(msg) {
+      replyTarget = msg ? { id: msg.id, sender: msg.sender, text: msg.text || "" } : null;
+      if (replyTarget) {
+        replyText.textContent = `Reply to ${labelForSender(replyTarget.sender)}: ${replyTarget.text}`;
+        replyBanner.classList.add("active");
+        msgInput.focus();
+      } else {
+        replyBanner.classList.remove("active");
+      }
+    }
+    cancelReplyBtn.addEventListener("click", () => setReplyTarget(null));
 
     function isExpiredMsg(m, now = Date.now()) {
       const created = m.createdAtMs || 0;
@@ -519,24 +568,6 @@
       return mins <= 1 ? "<1m left" : `${mins}m left`;
     }
 
-    function updateStatusLine() {
-      if (!currentUserEmail) return;
-      presenceDot.classList.toggle("online", peerOnlineState);
-      if (peerTypingState) {
-        userSub.innerHTML = `${currentUserEmail} • <span class="typing-text">Typing...</span>`;
-      } else {
-        userSub.textContent = peerOnlineState ? `${currentUserEmail} • Online` : `${currentUserEmail} • Offline`;
-      }
-    }
-
-    function formatMsgTime(ts) {
-      const ms = typeof ts === "number" ? ts : (ts?.toMillis ? ts.toMillis() : (ts ? new Date(ts).getTime() : NaN));
-      if (!Number.isFinite(ms)) return "";
-      return new Date(ms).toLocaleTimeString("en-IN", {
-        hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata"
-      });
-    }
-
     function dayKeyIST(ms) {
       return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     }
@@ -548,6 +579,36 @@
       return new Date(ms).toLocaleDateString("en-IN", {
         day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata"
       });
+    }
+
+    function formatMsgTime(ts) {
+      const ms = typeof ts === "number" ? ts : (ts?.toMillis ? ts.toMillis() : (ts ? new Date(ts).getTime() : NaN));
+      if (!Number.isFinite(ms)) return "";
+      return new Date(ms).toLocaleTimeString("en-IN", {
+        hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata"
+      });
+    }
+
+    function formatLastSeen(ms) {
+      if (!ms) return "Offline";
+      const timeStr = formatMsgTime(ms);
+      const key = dayKeyIST(ms);
+      if (key === dayKeyIST(Date.now())) return `Last seen today ${timeStr}`;
+      if (key === dayKeyIST(Date.now() - 86400000)) return `Last seen yesterday ${timeStr}`;
+      const dStr = new Date(ms).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" });
+      return `Last seen ${dStr}, ${timeStr}`;
+    }
+
+    function updateStatusLine() {
+      if (!currentUserEmail) return;
+      presenceDot.classList.toggle("online", peerOnlineState);
+      if (peerTypingState) {
+        userSub.innerHTML = `<span class="typing-text">Typing...</span>`;
+      } else if (peerOnlineState) {
+        userSub.textContent = "Online";
+      } else {
+        userSub.textContent = formatLastSeen(peerLastSeenMs);
+      }
     }
 
     function appendFooter(div, timeMs, isMine, isSeen, isDeleted, readAt) {
@@ -633,7 +694,20 @@
       if (!confirm("ഈ മെസ്സേജ് മായ്ക്കണോ?")) return;
       try {
         await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { deleted: true, text: "", deletedAt: Date.now() });
-      } catch (err) { userSub.textContent = "Delete failed: " + (err.code || err.message); }
+      } catch (err) {
+        console.error("Delete error:", err);
+        alert("Delete failed: " + (err.code || err.message));
+      }
+    }
+
+    async function handleToggleReaction(msg, emoji) {
+      if (!msg?.id || String(msg.id).startsWith("local-") || msg.deleted || !currentUserEmail) return;
+      const current = { ...(msg.reactions || {}) };
+      if (current[currentUserEmail] === emoji) delete current[currentUserEmail];
+      else current[currentUserEmail] = emoji;
+      try {
+        await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { reactions: current });
+      } catch (err) { userSub.textContent = "Reaction failed: " + (err.code || err.message); }
     }
 
     function renderMessages(myEmail, fallbackLocal = []) {
@@ -662,22 +736,52 @@
         top.className = "msg-top";
         const meta = document.createElement("div");
         meta.className = "msg-meta";
-        meta.textContent = m.sender || "";
+        meta.textContent = labelForSender(m.sender);
         top.appendChild(meta);
 
-        if (isMine && !isDeleted && !String(m.id || "").startsWith("local-")) {
+        if (!isDeleted && !String(m.id || "").startsWith("local-")) {
           const acts = document.createElement("div");
           acts.className = "msg-actions";
-          const editBtn = document.createElement("button");
-          editBtn.type = "button"; editBtn.className = "msg-act-btn"; editBtn.textContent = "Edit";
-          editBtn.addEventListener("click", () => handleEditMessage(m));
-          const delBtn = document.createElement("button");
-          delBtn.type = "button"; delBtn.className = "msg-act-btn del"; delBtn.textContent = "Del";
-          delBtn.addEventListener("click", () => handleDeleteMessage(m));
-          acts.appendChild(editBtn); acts.appendChild(delBtn);
+
+          const repBtn = document.createElement("button");
+          repBtn.type = "button"; repBtn.className = "msg-act-btn"; repBtn.textContent = "Reply";
+          repBtn.addEventListener("click", () => setReplyTarget(m));
+          acts.appendChild(repBtn);
+
+          const reactBtn = document.createElement("button");
+          reactBtn.type = "button"; reactBtn.className = "msg-act-btn"; reactBtn.textContent = "👍";
+          reactBtn.addEventListener("click", () => handleToggleReaction(m, "👍"));
+          acts.appendChild(reactBtn);
+
+          const heartBtn = document.createElement("button");
+          heartBtn.type = "button"; heartBtn.className = "msg-act-btn"; heartBtn.textContent = "❤️";
+          heartBtn.addEventListener("click", () => handleToggleReaction(m, "❤️"));
+          acts.appendChild(heartBtn);
+
+          if (isMine) {
+            const editBtn = document.createElement("button");
+            editBtn.type = "button"; editBtn.className = "msg-act-btn"; editBtn.textContent = "Edit";
+            editBtn.addEventListener("click", () => handleEditMessage(m));
+            const delBtn = document.createElement("button");
+            delBtn.type = "button"; delBtn.className = "msg-act-btn del"; delBtn.textContent = "Del";
+            delBtn.addEventListener("click", () => handleDeleteMessage(m));
+            acts.appendChild(editBtn); acts.appendChild(delBtn);
+          }
           top.appendChild(acts);
         }
         div.appendChild(top);
+
+        if (m.replyTo && m.replyTo.text && !isDeleted) {
+          const qBox = document.createElement("div");
+          qBox.className = "msg-quote";
+          const qSender = document.createElement("div");
+          qSender.className = "msg-quote-sender";
+          qSender.textContent = labelForSender(m.replyTo.sender);
+          const qBody = document.createElement("div");
+          qBody.textContent = m.replyTo.text;
+          qBox.appendChild(qSender); qBox.appendChild(qBody);
+          div.appendChild(qBox);
+        }
 
         const body = document.createElement("div");
         if (isDeleted) {
@@ -687,11 +791,30 @@
           body.textContent = m.text || "";
           if (m.editedAt) {
             const ed = document.createElement("span");
-            ed.className = "msg-edited"; ed.textContent = "(edited)";
+            ed.className = "msg-edited";
+            ed.textContent = `(edited ${formatMsgTime(m.editedAt)})`;
             body.appendChild(ed);
           }
         }
         div.appendChild(body);
+
+        if (!isDeleted && m.reactions && typeof m.reactions === "object") {
+          const counts = {};
+          Object.values(m.reactions).forEach((em) => { if (em) counts[em] = (counts[em] || 0) + 1; });
+          const entries = Object.entries(counts);
+          if (entries.length > 0) {
+            const rRow = document.createElement("div");
+            rRow.className = "msg-reactions";
+            entries.forEach(([em, cnt]) => {
+              const chip = document.createElement("button");
+              chip.type = "button"; chip.className = "react-chip";
+              chip.textContent = `${em} ${cnt}`;
+              chip.addEventListener("click", () => handleToggleReaction(m, em));
+              rRow.appendChild(chip);
+            });
+            div.appendChild(rRow);
+          }
+        }
 
         appendFooter(div, ms, isMine, Boolean(m.readAt), isDeleted, m.readAt);
         frag.appendChild(div);
@@ -710,7 +833,7 @@
         const div = document.createElement("div");
         div.className = "msg" + (isMine ? " mine" : "");
         const meta = document.createElement("div");
-        meta.className = "msg-meta"; meta.textContent = `${f.sender} • P2P File`;
+        meta.className = "msg-meta"; meta.textContent = `${labelForSender(f.sender)} • P2P File`;
         div.appendChild(meta);
         const link = document.createElement("a");
         link.href = f.fileData; link.download = f.fileName;
@@ -778,31 +901,41 @@
     function startPresence(email) {
       const myKey = email.replace(/[^a-zA-Z0-9]/g, "_");
       const myRef = doc(db, "rooms", ROOM_ID, "presence", myKey);
-      const ping = () => setDoc(myRef, { email, lastSeen: Date.now() }, { merge: true }).catch(() => {});
-      ping();
-      presenceTimer = setInterval(ping, 120000);
+      const ping = (isOnline = true) => setDoc(myRef, { email, lastSeen: Date.now(), online: isOnline }, { merge: true }).catch(() => {});
+      ping(true);
+      presenceTimer = setInterval(() => ping(true), 60000);
+
+      document.addEventListener("visibilitychange", () => {
+        if (auth.currentUser) ping(!document.hidden);
+      });
+      window.addEventListener("beforeunload", () => {
+        if (auth.currentUser) ping(false);
+      });
+
       let lastSnap = null;
       const checkPeer = (snap) => {
         const now = Date.now();
-        let peerOnline = false, peerTyping = false;
+        let peerOnline = false, peerTyping = false, lastSeen = 0;
         snap.forEach((d) => {
           const data = d.data();
           if (data.email && data.email !== email) {
-            if (now - (data.lastSeen || 0) < 180000) peerOnline = true;
+            if (data.lastSeen && data.lastSeen > lastSeen) lastSeen = data.lastSeen;
+            if (data.online !== false && now - (data.lastSeen || 0) < 120000) peerOnline = true;
             if ((data.typingUntil || 0) > now) peerTyping = true;
           }
         });
-        peerOnlineState = peerOnline; peerTypingState = peerTyping; updateStatusLine();
+        peerOnlineState = peerOnline; peerTypingState = peerTyping; peerLastSeenMs = lastSeen;
+        updateStatusLine();
       };
       unsubPresence = onSnapshot(collection(db, "rooms", ROOM_ID, "presence"), (snap) => { lastSnap = snap; checkPeer(snap); });
-      setInterval(() => { if (lastSnap) checkPeer(lastSnap); }, 1200);
+      setInterval(() => { if (lastSnap) checkPeer(lastSnap); }, 1500);
     }
 
     msgInput.addEventListener("input", () => {
       const user = auth.currentUser; if (!user) return;
       const myKey = user.email.replace(/[^a-zA-Z0-9]/g, "_");
       const myRef = doc(db, "rooms", ROOM_ID, "presence", myKey);
-      setDoc(myRef, { email: user.email, lastSeen: Date.now(), typingUntil: Date.now() + 2500 }, { merge: true }).catch(() => {});
+      setDoc(myRef, { email: user.email, lastSeen: Date.now(), online: true, typingUntil: Date.now() + 2500 }, { merge: true }).catch(() => {});
       clearTimeout(typingTimer);
       typingTimer = setTimeout(() => { setDoc(myRef, { typingUntil: 0 }, { merge: true }).catch(() => {}); }, 2600);
     });
@@ -904,7 +1037,7 @@
     signOutBtn.addEventListener("click", async () => {
       if (auth.currentUser) {
         const myKey = auth.currentUser.email.replace(/[^a-zA-Z0-9]/g, "_");
-        await setDoc(doc(db, "rooms", ROOM_ID, "presence", myKey), { typingUntil: 0 }, { merge: true }).catch(() => {});
+        await setDoc(doc(db, "rooms", ROOM_ID, "presence", myKey), { typingUntil: 0, online: false, lastSeen: Date.now() }, { merge: true }).catch(() => {});
       }
       await cleanupCall(false); detachListeners(); await signOut(auth);
       loadSavedCreds();
@@ -941,7 +1074,8 @@
           const item = {
             id: d.id, sender: m.sender || "", text: m.text || "",
             readAt: m.readAt || null, createdAtMs: ts,
-            editedAt: m.editedAt || null, deleted: Boolean(m.deleted)
+            editedAt: m.editedAt || null, deleted: Boolean(m.deleted),
+            replyTo: m.replyTo || null, reactions: m.reactions || {}
           };
           if (isExpiredMsg(item, now)) { deleteDoc(d.ref).catch(() => {}); return; }
           docs.push(item);
@@ -978,16 +1112,19 @@
       const user = auth.currentUser; const text = msgInput.value.trim();
       if (!user || !text) return;
       msgInput.value = "";
+      const quote = replyTarget ? { sender: replyTarget.sender, text: replyTarget.text } : null;
+      setReplyTarget(null);
+
       const myKey = user.email.replace(/[^a-zA-Z0-9]/g, "_");
       setDoc(doc(db, "rooms", ROOM_ID, "presence", myKey), { typingUntil: 0 }, { merge: true }).catch(() => {});
       const nowMs = Date.now();
-      const tempItem = { id: "local-" + nowMs, sender: user.email, text, readAt: null, createdAtMs: nowMs, editedAt: null, deleted: false };
+      const tempItem = { id: "local-" + nowMs, sender: user.email, text, readAt: null, createdAtMs: nowMs, editedAt: null, deleted: false, replyTo: quote, reactions: {} };
       cachedDocs = [...cachedDocs, tempItem];
       writeLocalCache(user.email, cachedDocs); renderMessages(user.email, cachedDocs);
       try {
         await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
           sender: user.email, text, createdAt: serverTimestamp(), createdAtMs: nowMs,
-          readAt: null, readBy: null, editedAt: null, deleted: false
+          readAt: null, readBy: null, editedAt: null, deleted: false, replyTo: quote, reactions: {}
         });
       } catch (err) { userSub.textContent = "Send failed: " + (err.code || err.message); }
     });
