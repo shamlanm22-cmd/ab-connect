@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=3.8" />
+  <link rel="manifest" href="./manifest.json?v=3.9" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -310,7 +310,7 @@
           </label>
 
           <label for="partnerInput">Partner Display Name</label>
-          <input id="partnerInput" type="text" value="shamla" />
+          <input id="partnerInput" type="text" value="Account" />
 
           <details class="details-box">
             <summary>Optional TURN Server (4G/5G NAT Relay)</summary>
@@ -325,7 +325,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v3.8 • 1h Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v3.9 • 1h Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -450,8 +450,8 @@
     const CALL_START_TS = Date.now();
     const VALID_THEMES = ["ocean", "emerald", "sunset", "violet"];
     const DISPLAY_NAMES = {
-      "app-a@abconnect.example": "Azeez",
-      "app-b@abconnect.example": "Shamla"
+      "app-a@abconnect.example": "Audit",
+      "app-b@abconnect.example": "Account"
     };
 
     function labelForSender(email) { return DISPLAY_NAMES[email] || email || ""; }
@@ -1047,7 +1047,8 @@
     onAuthStateChanged(auth, (user) => {
       if (user) {
         currentUserEmail = user.email || "";
-        peerTitle.textContent = localStorage.getItem("ab_partner_name") || "Partner";
+        const defaultPartner = currentUserEmail === "app-a@abconnect.example" ? "Account" : "Audit";
+        peerTitle.textContent = localStorage.getItem("ab_partner_name") || defaultPartner;
         userSub.textContent = currentUserEmail;
         showScreen("chat");
         const localItems = readLocalCache(currentUserEmail);
