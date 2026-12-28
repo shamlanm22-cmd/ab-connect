@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=3.4" />
+  <link rel="manifest" href="./manifest.json?v=3.5" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -190,6 +190,7 @@
     .dial-spk { background: #1e3a8a; }
     .dial-end { background: linear-gradient(135deg, #ef4444, #dc2626); }
 
+    .chat-body-wrap { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 0; }
     #messages {
       flex: 1; overflow-y: auto; padding: 14px 12px;
       display: flex; flex-direction: column; gap: 10px;
@@ -207,12 +208,17 @@
       font-size: 15px; line-height: 1.5; word-break: break-word;
       align-self: flex-start; border-bottom-left-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.55), 0 8px 18px rgba(0,0,0,0.35);
+      transition: box-shadow 0.25s ease, transform 0.25s ease;
     }
     .msg.mine {
       align-self: flex-end; background: var(--mine-bg); color: #F8FAFC;
       border: 1.5px solid var(--gold-bright);
       border-bottom-left-radius: 18px; border-bottom-right-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.65), 0 10px 20px rgba(2,6,23,0.55);
+    }
+    .msg.highlight {
+      box-shadow: 0 0 0 3px var(--gold-bright), 0 12px 24px rgba(212, 175, 55, 0.45);
+      transform: scale(1.015);
     }
     .msg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
     .msg-meta { font-size: 11.5px; line-height: 1.2; color: #E2E8F0; opacity: 0.88; }
@@ -226,6 +232,7 @@
     .msg-quote {
       border-left: 3px solid var(--gold-bright); padding: 4px 8px; margin-bottom: 6px;
       border-radius: 8px; background: rgba(15, 23, 42, 0.55); font-size: 12px; color: #cbd5e1;
+      cursor: pointer;
     }
     .msg-quote-sender { font-weight: 700; color: var(--gold-bright); font-size: 11px; }
     .msg-deleted { font-style: italic; color: #94a3b8; font-size: 0.88rem; }
@@ -244,6 +251,14 @@
     .msg-receipt { font-weight: 700; }
     .msg-receipt.sent { color: #F8FAFC; opacity: 0.9; }
     .msg-receipt.seen { color: #22C55E; text-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+
+    #jumpBottomBtn {
+      display: none; position: absolute; right: 14px; bottom: 12px; z-index: 20;
+      border: 1px solid var(--gold-bright); background: rgba(15, 23, 42, 0.92);
+      color: #fff; border-radius: 999px; padding: 7px 12px; font-size: 0.76rem;
+      font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+    }
+    #jumpBottomBtn.active { display: inline-flex; align-items: center; gap: 6px; }
 
     .reply-banner {
       display: none; align-items: center; justify-content: space-between; gap: 8px;
@@ -274,7 +289,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">1h Read Auto-Clear • Last Seen • Reply & Reactions</div>
+        <div class="subtitle">1h Read Auto-Clear • Last Seen • Reply & Jump</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -311,7 +326,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v3.4 • 1h Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v3.5 • 1h Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -381,7 +396,10 @@
         </div>
       </div>
 
-      <div id="messages"></div>
+      <div class="chat-body-wrap">
+        <div id="messages"></div>
+        <button id="jumpBottomBtn" type="button">↓ New (<span id="unreadCount">0</span>)</button>
+      </div>
 
       <div id="replyBanner" class="reply-banner">
         <div id="replyText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Replying...</div>
@@ -437,8 +455,12 @@
       "app-b@abconnect.example": "Shamla"
     };
 
-    function labelForSender(email) {
-      return DISPLAY_NAMES[email] || email || "";
+    function labelForSender(email) { return DISPLAY_NAMES[email] || email || ""; }
+    function formatBytes(bytes) {
+      if (!bytes) return "";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     }
 
     function applyTheme(theme) {
@@ -481,11 +503,8 @@
     }
     function saveOrClearCreds(email, password) {
       try {
-        if (keepSavedChk.checked) {
-          localStorage.setItem(SAVED_CREDS_KEY, JSON.stringify({ keepSaved: true, email, password }));
-        } else {
-          localStorage.removeItem(SAVED_CREDS_KEY);
-        }
+        if (keepSavedChk.checked) localStorage.setItem(SAVED_CREDS_KEY, JSON.stringify({ keepSaved: true, email, password }));
+        else localStorage.removeItem(SAVED_CREDS_KEY);
       } catch (_) {}
     }
     loadSavedCreds();
@@ -498,6 +517,8 @@
     const userSub = document.getElementById("userSub");
     const presenceDot = document.getElementById("presenceDot");
     const messagesEl = document.getElementById("messages");
+    const jumpBottomBtn = document.getElementById("jumpBottomBtn");
+    const unreadCountEl = document.getElementById("unreadCount");
     const replyBanner = document.getElementById("replyBanner");
     const replyText = document.getElementById("replyText");
     const cancelReplyBtn = document.getElementById("cancelReplyBtn");
@@ -538,10 +559,25 @@
     let isMuted = false, camOff = false, speakerBoost = false, callBusy = false, videoSwapped = false;
     let activeCallId = null, activeCallMode = "audio", callSeconds = 0, facingMode = "user";
     let peerOnlineState = false, peerTypingState = false, peerLastSeenMs = 0, currentUserEmail = "";
-    let replyTarget = null;
+    let replyTarget = null, unreadBelow = 0, lastRenderedCount = 0;
     const markedSeenIds = new Set();
     let cachedDocs = [];
     let p2pFiles = [];
+
+    function isNearBottom() {
+      return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 90;
+    }
+    function updateUnreadUi() {
+      unreadCountEl.textContent = String(unreadBelow);
+      jumpBottomBtn.classList.toggle("active", unreadBelow > 0);
+    }
+    messagesEl.addEventListener("scroll", () => {
+      if (isNearBottom()) { unreadBelow = 0; updateUnreadUi(); }
+    });
+    jumpBottomBtn.addEventListener("click", () => {
+      unreadBelow = 0; updateUnreadUi();
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
 
     function setReplyTarget(msg) {
       replyTarget = msg ? { id: msg.id, sender: msg.sender, text: msg.text || "" } : null;
@@ -560,35 +596,23 @@
       if (m.readAt) return (now - m.readAt) >= SEEN_TTL_1H_MS;
       return created > 0 && (now - created) >= UNSEEN_MAX_24H_MS;
     }
-
     function remainingSeenLabel(readAt, now = Date.now()) {
       if (!readAt) return "";
-      const remMs = Math.max(0, SEEN_TTL_1H_MS - (now - readAt));
-      const mins = Math.ceil(remMs / 60000);
+      const mins = Math.ceil(Math.max(0, SEEN_TTL_1H_MS - (now - readAt)) / 60000);
       return mins <= 1 ? "<1m left" : `${mins}m left`;
     }
-
-    function dayKeyIST(ms) {
-      return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    }
-
+    function dayKeyIST(ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); }
     function dayLabelIST(ms) {
       const key = dayKeyIST(ms);
       if (key === dayKeyIST(Date.now())) return "Today";
       if (key === dayKeyIST(Date.now() - 86400000)) return "Yesterday";
-      return new Date(ms).toLocaleDateString("en-IN", {
-        day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata"
-      });
+      return new Date(ms).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
     }
-
     function formatMsgTime(ts) {
       const ms = typeof ts === "number" ? ts : (ts?.toMillis ? ts.toMillis() : (ts ? new Date(ts).getTime() : NaN));
       if (!Number.isFinite(ms)) return "";
-      return new Date(ms).toLocaleTimeString("en-IN", {
-        hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata"
-      });
+      return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
     }
-
     function formatLastSeen(ms) {
       if (!ms) return "Offline";
       const timeStr = formatMsgTime(ms);
@@ -598,35 +622,25 @@
       const dStr = new Date(ms).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" });
       return `Last seen ${dStr}, ${timeStr}`;
     }
-
     function updateStatusLine() {
       if (!currentUserEmail) return;
       presenceDot.classList.toggle("online", peerOnlineState);
-      if (peerTypingState) {
-        userSub.innerHTML = `<span class="typing-text">Typing...</span>`;
-      } else if (peerOnlineState) {
-        userSub.textContent = "Online";
-      } else {
-        userSub.textContent = formatLastSeen(peerLastSeenMs);
-      }
+      if (peerTypingState) userSub.innerHTML = `<span class="typing-text">Typing...</span>`;
+      else if (peerOnlineState) userSub.textContent = "Online";
+      else userSub.textContent = formatLastSeen(peerLastSeenMs);
     }
 
     function appendFooter(div, timeMs, isMine, isSeen, isDeleted, readAt) {
       const footer = document.createElement("div");
       footer.className = "msg-footer";
-
       if (isSeen && !isDeleted) {
         const ttl = document.createElement("span");
-        ttl.className = "msg-ttl";
-        ttl.textContent = remainingSeenLabel(readAt);
+        ttl.className = "msg-ttl"; ttl.textContent = remainingSeenLabel(readAt);
         footer.appendChild(ttl);
       }
-
       const timeEl = document.createElement("span");
-      timeEl.className = "msg-time";
-      timeEl.textContent = formatMsgTime(timeMs);
+      timeEl.className = "msg-time"; timeEl.textContent = formatMsgTime(timeMs);
       footer.appendChild(timeEl);
-
       if (isMine && !isDeleted) {
         const receipt = document.createElement("span");
         receipt.className = "msg-receipt " + (isSeen ? "seen" : "sent");
@@ -636,10 +650,7 @@
       div.appendChild(footer);
     }
 
-    function localStoreKey(email) {
-      return `ab_msgs_1h_${(email || "default").replace(/[^a-zA-Z0-9]/g, "_")}`;
-    }
-
+    function localStoreKey(email) { return `ab_msgs_1h_${(email || "default").replace(/[^a-zA-Z0-9]/g, "_")}`; }
     function readLocalCache(email) {
       try {
         const raw = JSON.parse(localStorage.getItem(localStoreKey(email)) || "[]");
@@ -649,12 +660,10 @@
         return fresh;
       } catch (_) { return []; }
     }
-
     function writeLocalCache(email, items) {
       try {
         const now = Date.now();
-        const fresh = items.filter((m) => !isExpiredMsg(m, now)).slice(-120);
-        localStorage.setItem(localStoreKey(email), JSON.stringify(fresh));
+        localStorage.setItem(localStoreKey(email), JSON.stringify(items.filter((m) => !isExpiredMsg(m, now)).slice(-120)));
       } catch (_) {}
     }
 
@@ -664,15 +673,12 @@
       cachedDocs = cachedDocs.filter((d) => !isExpiredMsg(d, now));
       p2pFiles = p2pFiles.filter((f) => !isExpiredMsg(f, now));
       renderMessages(myEmail, freshLocal);
-
-      getDocs(collection(db, "rooms", ROOM_ID, "messages"))
+      getDocs(query(collection(db, "rooms", ROOM_ID, "messages"), limit(100)))
         .then((snap) => {
           snap.forEach((d) => {
             const data = d.data();
             const ts = data.createdAtMs || (data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.now());
-            if (isExpiredMsg({ createdAtMs: ts, readAt: data.readAt || null }, now)) {
-              deleteDoc(d.ref).catch(() => {});
-            }
+            if (isExpiredMsg({ createdAtMs: ts, readAt: data.readAt || null }, now)) deleteDoc(d.ref).catch(() => {});
           });
         })
         .catch(() => {});
@@ -684,20 +690,15 @@
       if (nextText === null) return;
       const trimmed = nextText.trim();
       if (!trimmed || trimmed === msg.text) return;
-      try {
-        await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { text: trimmed, editedAt: Date.now() });
-      } catch (err) { userSub.textContent = "Edit failed: " + (err.code || err.message); }
+      try { await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { text: trimmed, editedAt: Date.now() }); }
+      catch (err) { userSub.textContent = "Edit failed: " + (err.code || err.message); }
     }
 
     async function handleDeleteMessage(msg) {
       if (!msg?.id || String(msg.id).startsWith("local-") || msg.deleted) return;
       if (!confirm("ഈ മെസ്സേജ് മായ്ക്കണോ?")) return;
-      try {
-        await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { deleted: true, text: "", deletedAt: Date.now() });
-      } catch (err) {
-        console.error("Delete error:", err);
-        alert("Delete failed: " + (err.code || err.message));
-      }
+      try { await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { deleted: true, text: "", deletedAt: Date.now() }); }
+      catch (err) { alert("Delete failed: " + (err.code || err.message)); }
     }
 
     async function handleToggleReaction(msg, emoji) {
@@ -705,12 +706,30 @@
       const current = { ...(msg.reactions || {}) };
       if (current[currentUserEmail] === emoji) delete current[currentUserEmail];
       else current[currentUserEmail] = emoji;
+      try { await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { reactions: current }); }
+      catch (err) { userSub.textContent = "Reaction failed: " + (err.code || err.message); }
+    }
+
+    async function copyMsgText(text, btn) {
+      if (!text) return;
       try {
-        await updateDoc(doc(db, "rooms", ROOM_ID, "messages", msg.id), { reactions: current });
-      } catch (err) { userSub.textContent = "Reaction failed: " + (err.code || err.message); }
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent; btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      } catch (_) {}
+    }
+
+    function jumpToMessage(msgId) {
+      if (!msgId) return;
+      const el = messagesEl.querySelector(`[data-msg-id="${CSS.escape(msgId)}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("highlight");
+      setTimeout(() => el.classList.remove("highlight"), 1400);
     }
 
     function renderMessages(myEmail, fallbackLocal = []) {
+      const wasNearBottom = isNearBottom() || lastRenderedCount === 0;
       const now = Date.now();
       const list = (cachedDocs.length > 0 ? cachedDocs : fallbackLocal).filter((m) => !isExpiredMsg(m, now));
       const frag = document.createDocumentFragment();
@@ -722,8 +741,7 @@
         if (dk !== lastDay) {
           lastDay = dk;
           const divider = document.createElement("div");
-          divider.className = "date-divider";
-          divider.textContent = dayLabelIST(ms);
+          divider.className = "date-divider"; divider.textContent = dayLabelIST(ms);
           frag.appendChild(divider);
         }
 
@@ -731,12 +749,12 @@
         const isDeleted = Boolean(m.deleted);
         const div = document.createElement("div");
         div.className = "msg" + (isMine ? " mine" : "");
+        if (m.id) div.dataset.msgId = m.id;
 
         const top = document.createElement("div");
         top.className = "msg-top";
         const meta = document.createElement("div");
-        meta.className = "msg-meta";
-        meta.textContent = labelForSender(m.sender);
+        meta.className = "msg-meta"; meta.textContent = labelForSender(m.sender);
         top.appendChild(meta);
 
         if (!isDeleted && !String(m.id || "").startsWith("local-")) {
@@ -747,6 +765,11 @@
           repBtn.type = "button"; repBtn.className = "msg-act-btn"; repBtn.textContent = "Reply";
           repBtn.addEventListener("click", () => setReplyTarget(m));
           acts.appendChild(repBtn);
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button"; copyBtn.className = "msg-act-btn"; copyBtn.textContent = "Copy";
+          copyBtn.addEventListener("click", () => copyMsgText(m.text || "", copyBtn));
+          acts.appendChild(copyBtn);
 
           const reactBtn = document.createElement("button");
           reactBtn.type = "button"; reactBtn.className = "msg-act-btn"; reactBtn.textContent = "👍";
@@ -774,9 +797,10 @@
         if (m.replyTo && m.replyTo.text && !isDeleted) {
           const qBox = document.createElement("div");
           qBox.className = "msg-quote";
+          qBox.title = "Tap to jump";
+          qBox.addEventListener("click", () => jumpToMessage(m.replyTo.id));
           const qSender = document.createElement("div");
-          qSender.className = "msg-quote-sender";
-          qSender.textContent = labelForSender(m.replyTo.sender);
+          qSender.className = "msg-quote-sender"; qSender.textContent = labelForSender(m.replyTo.sender);
           const qBody = document.createElement("div");
           qBody.textContent = m.replyTo.text;
           qBox.appendChild(qSender); qBox.appendChild(qBody);
@@ -785,14 +809,12 @@
 
         const body = document.createElement("div");
         if (isDeleted) {
-          body.className = "msg-deleted";
-          body.textContent = "Message deleted";
+          body.className = "msg-deleted"; body.textContent = "Message deleted";
         } else {
           body.textContent = m.text || "";
           if (m.editedAt) {
             const ed = document.createElement("span");
-            ed.className = "msg-edited";
-            ed.textContent = `(edited ${formatMsgTime(m.editedAt)})`;
+            ed.className = "msg-edited"; ed.textContent = `(edited ${formatMsgTime(m.editedAt)})`;
             body.appendChild(ed);
           }
         }
@@ -807,8 +829,7 @@
             rRow.className = "msg-reactions";
             entries.forEach(([em, cnt]) => {
               const chip = document.createElement("button");
-              chip.type = "button"; chip.className = "react-chip";
-              chip.textContent = `${em} ${cnt}`;
+              chip.type = "button"; chip.className = "react-chip"; chip.textContent = `${em} ${cnt}`;
               chip.addEventListener("click", () => handleToggleReaction(m, em));
               rRow.appendChild(chip);
             });
@@ -837,14 +858,24 @@
         div.appendChild(meta);
         const link = document.createElement("a");
         link.href = f.fileData; link.download = f.fileName;
-        link.textContent = `📎 ${f.fileName}`; link.style.color = "#e2e8f0";
+        const sizeLabel = f.fileSize ? ` (${formatBytes(f.fileSize)})` : "";
+        link.textContent = `📎 ${f.fileName}${sizeLabel}`; link.style.color = "#e2e8f0";
         div.appendChild(link);
         appendFooter(div, ms, false, false, false, null);
         frag.appendChild(div);
       });
 
+      const added = Math.max(0, list.length - lastRenderedCount);
+      lastRenderedCount = list.length;
       messagesEl.replaceChildren(frag);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      if (wasNearBottom) {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+        unreadBelow = 0;
+      } else if (added > 0) {
+        unreadBelow += added;
+      }
+      updateUnreadUi();
     }
 
     function playRingTone() {
@@ -864,10 +895,7 @@
       playRingTone();
       ringInterval = setInterval(() => { if (navigator.vibrate) navigator.vibrate([300, 200, 300]); playRingTone(); }, 1800);
     }
-    function stopRingAlert() {
-      if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
-      if (navigator.vibrate) navigator.vibrate(0);
-    }
+    function stopRingAlert() { if (ringInterval) { clearInterval(ringInterval); ringInterval = null; } if (navigator.vibrate) navigator.vibrate(0); }
 
     function buildRtcConfig() {
       const servers = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
@@ -895,7 +923,7 @@
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
       if (purgeTimer) { clearInterval(purgeTimer); purgeTimer = null; }
       if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
-      peerOnlineState = false; peerTypingState = false; markedSeenIds.clear();
+      peerOnlineState = false; peerTypingState = false; markedSeenIds.clear(); lastRenderedCount = 0; unreadBelow = 0; updateUnreadUi();
     }
 
     function startPresence(email) {
@@ -904,13 +932,8 @@
       const ping = (isOnline = true) => setDoc(myRef, { email, lastSeen: Date.now(), online: isOnline }, { merge: true }).catch(() => {});
       ping(true);
       presenceTimer = setInterval(() => ping(true), 60000);
-
-      document.addEventListener("visibilitychange", () => {
-        if (auth.currentUser) ping(!document.hidden);
-      });
-      window.addEventListener("beforeunload", () => {
-        if (auth.currentUser) ping(false);
-      });
+      document.addEventListener("visibilitychange", () => { if (auth.currentUser) ping(!document.hidden); });
+      window.addEventListener("beforeunload", () => { if (auth.currentUser) ping(false); });
 
       let lastSnap = null;
       const checkPeer = (snap) => {
@@ -948,11 +971,7 @@
       }, 1000);
       startStatsLoop();
     }
-    function stopCallTimer() {
-      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
-      callTimer.textContent = "00:00"; callStats.textContent = "ICE: waiting";
-    }
+    function stopCallTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } if (statsTimer) { clearInterval(statsTimer); statsTimer = null; } callTimer.textContent = "00:00"; callStats.textContent = "ICE: waiting"; }
     function startStatsLoop() {
       if (statsTimer) clearInterval(statsTimer);
       statsTimer = setInterval(async () => {
@@ -969,13 +988,8 @@
     }
 
     function applyVideoLayout() {
-      if (!videoSwapped) {
-        remoteVideo.srcObject = remoteStream;
-        localVideo.srcObject = localStream && localStream.getVideoTracks().length ? localStream : null;
-      } else {
-        remoteVideo.srcObject = localStream && localStream.getVideoTracks().length ? localStream : null;
-        localVideo.srcObject = remoteStream;
-      }
+      if (!videoSwapped) { remoteVideo.srcObject = remoteStream; localVideo.srcObject = localStream && localStream.getVideoTracks().length ? localStream : null; }
+      else { remoteVideo.srcObject = localStream && localStream.getVideoTracks().length ? localStream : null; localVideo.srcObject = remoteStream; }
       localVideo.classList.toggle("no-mirror", facingMode !== "user");
     }
     localVideo.addEventListener("click", () => { videoSwapped = !videoSwapped; applyVideoLayout(); });
@@ -990,10 +1004,7 @@
       fsBtn.style.display = activeCallMode === "video" ? "inline-block" : "none";
       callDock.style.display = "block"; voiceBtn.style.display = "none"; videoBtn.style.display = "none";
     }
-    function exitFullscreenSafe() {
-      videoStage.classList.remove("pseudo-fullscreen");
-      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-    }
+    function exitFullscreenSafe() { videoStage.classList.remove("pseudo-fullscreen"); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
     fsBtn.addEventListener("click", async () => {
       if (videoStage.classList.contains("pseudo-fullscreen") || document.fullscreenElement) { exitFullscreenSafe(); return; }
       try { if (videoStage.requestFullscreen) await videoStage.requestFullscreen(); else videoStage.classList.add("pseudo-fullscreen"); }
@@ -1013,25 +1024,19 @@
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const email = emailInput.value.trim();
-      const password = passwordInput.value;
-      const partner = partnerInput.value.trim() || "Partner";
+      const email = emailInput.value.trim(); const password = passwordInput.value; const partner = partnerInput.value.trim() || "Partner";
       if (!email || !password) { loginErr.textContent = "Email-ഉം Password-ഉം നൽകുക."; return; }
       localStorage.setItem("ab_partner_name", partner);
       localStorage.setItem("ab_turn_url", turnUrlInput.value.trim());
       localStorage.setItem("ab_turn_user", turnUserInput.value.trim());
       localStorage.setItem("ab_turn_pass", turnPassInput.value);
-
       signInBtn.disabled = true; signInBtn.textContent = "Signing in..."; loginErr.textContent = "";
       try {
         await setPersistence(auth, browserLocalPersistence);
         await signInWithEmailAndPassword(auth, email, password);
         saveOrClearCreds(email, password);
-      } catch (err) {
-        loginErr.textContent = `${err.code || "auth-error"}: ${err.message || err}`;
-      } finally {
-        signInBtn.disabled = false; signInBtn.textContent = "Sign In";
-      }
+      } catch (err) { loginErr.textContent = `${err.code || "auth-error"}: ${err.message || err}`; }
+      finally { signInBtn.disabled = false; signInBtn.textContent = "Sign In"; }
     });
 
     signOutBtn.addEventListener("click", async () => {
@@ -1039,8 +1044,7 @@
         const myKey = auth.currentUser.email.replace(/[^a-zA-Z0-9]/g, "_");
         await setDoc(doc(db, "rooms", ROOM_ID, "presence", myKey), { typingUntil: 0, online: false, lastSeen: Date.now() }, { merge: true }).catch(() => {});
       }
-      await cleanupCall(false); detachListeners(); await signOut(auth);
-      loadSavedCreds();
+      await cleanupCall(false); detachListeners(); await signOut(auth); loadSavedCreds();
     });
 
     onAuthStateChanged(auth, (user) => {
@@ -1050,24 +1054,17 @@
         userSub.textContent = currentUserEmail;
         showScreen("chat");
         const localItems = readLocalCache(currentUserEmail);
-        cachedDocs = localItems;
-        renderMessages(currentUserEmail, localItems);
-        subscribeMessages(currentUserEmail);
-        listenCall(currentUserEmail);
-        startPresence(currentUserEmail);
+        cachedDocs = localItems; renderMessages(currentUserEmail, localItems);
+        subscribeMessages(currentUserEmail); listenCall(currentUserEmail); startPresence(currentUserEmail);
         purgeTimer = setInterval(() => purgeExpiredLocalAndServer(currentUserEmail), 60000);
-      } else {
-        currentUserEmail = ""; detachListeners(); latestCallData = null;
-        loadSavedCreds(); showScreen("login");
-      }
+      } else { currentUserEmail = ""; detachListeners(); latestCallData = null; loadSavedCreds(); showScreen("login"); }
     });
 
     function subscribeMessages(myEmail) {
       if (unsubMsgs) unsubMsgs();
       const q = query(collection(db, "rooms", ROOM_ID, "messages"), orderBy("createdAt", "asc"), limit(100));
       unsubMsgs = onSnapshot(q, (snap) => {
-        const now = Date.now();
-        const docs = [];
+        const now = Date.now(); const docs = [];
         snap.forEach((d) => {
           const m = d.data();
           const ts = m.createdAtMs || (m.createdAt?.toMillis ? m.createdAt.toMillis() : now);
@@ -1080,31 +1077,21 @@
           if (isExpiredMsg(item, now)) { deleteDoc(d.ref).catch(() => {}); return; }
           docs.push(item);
         });
-        cachedDocs = docs;
-        writeLocalCache(myEmail, docs);
-        renderMessages(myEmail, docs);
-
+        cachedDocs = docs; writeLocalCache(myEmail, docs); renderMessages(myEmail, docs);
         snap.docChanges().forEach((ch) => {
           const d = ch.doc; const m = d.data();
           if (m.sender !== myEmail && !m.readAt && !markedSeenIds.has(d.id)) {
             markedSeenIds.add(d.id);
-            updateDoc(doc(db, "rooms", ROOM_ID, "messages", d.id), { readAt: Date.now(), readBy: myEmail })
-              .catch(() => { markedSeenIds.delete(d.id); });
+            updateDoc(doc(db, "rooms", ROOM_ID, "messages", d.id), { readAt: Date.now(), readBy: myEmail }).catch(() => { markedSeenIds.delete(d.id); });
           }
         });
-      }, (err) => {
-        userSub.textContent = "Chat sync: " + (err.code || err.message);
-        renderMessages(myEmail, readLocalCache(myEmail));
-      });
+      }, (err) => { userSub.textContent = "Chat sync: " + (err.code || err.message); renderMessages(myEmail, readLocalCache(myEmail)); });
     }
 
     clearChatBtn.addEventListener("click", async () => {
       const myEmail = auth.currentUser?.email || "";
       cachedDocs = []; p2pFiles = []; writeLocalCache(myEmail, []); renderMessages(myEmail, []);
-      try {
-        const snap = await getDocs(collection(db, "rooms", ROOM_ID, "messages"));
-        await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
-      } catch (_) {}
+      try { const snap = await getDocs(collection(db, "rooms", ROOM_ID, "messages")); await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {}))); } catch (_) {}
     });
 
     msgForm.addEventListener("submit", async (e) => {
@@ -1112,15 +1099,13 @@
       const user = auth.currentUser; const text = msgInput.value.trim();
       if (!user || !text) return;
       msgInput.value = "";
-      const quote = replyTarget ? { sender: replyTarget.sender, text: replyTarget.text } : null;
+      const quote = replyTarget ? { id: replyTarget.id, sender: replyTarget.sender, text: replyTarget.text } : null;
       setReplyTarget(null);
-
       const myKey = user.email.replace(/[^a-zA-Z0-9]/g, "_");
       setDoc(doc(db, "rooms", ROOM_ID, "presence", myKey), { typingUntil: 0 }, { merge: true }).catch(() => {});
       const nowMs = Date.now();
       const tempItem = { id: "local-" + nowMs, sender: user.email, text, readAt: null, createdAtMs: nowMs, editedAt: null, deleted: false, replyTo: quote, reactions: {} };
-      cachedDocs = [...cachedDocs, tempItem];
-      writeLocalCache(user.email, cachedDocs); renderMessages(user.email, cachedDocs);
+      cachedDocs = [...cachedDocs, tempItem]; writeLocalCache(user.email, cachedDocs); renderMessages(user.email, cachedDocs);
       try {
         await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
           sender: user.email, text, createdAt: serverTimestamp(), createdAtMs: nowMs,
@@ -1149,7 +1134,7 @@
       if (file.size > MAX_P2P_FILE_BYTES) { alert("P2P ഫയൽ 2MB-ൽ താഴെ ആയിരിക്കണം."); fileInput.value = ""; return; }
       const reader = new FileReader();
       reader.onload = () => {
-        const payload = { type: "file", sender: user.email, fileName: file.name, fileData: reader.result, createdAtMs: Date.now() };
+        const payload = { type: "file", sender: user.email, fileName: file.name, fileSize: file.size, fileData: reader.result, createdAtMs: Date.now() };
         p2pFiles.push(payload); renderMessages(user.email, cachedDocs);
         if (dataChannel && dataChannel.readyState === "open") dataChannel.send(JSON.stringify(payload));
         else userSub.textContent = "Call/Video കണക്ട് ആകുമ്പോൾ ഫയൽ P2P ആയി അയക്കാം";
@@ -1163,19 +1148,11 @@
     const calleeIceCol = collection(db, "rooms", ROOM_ID, "call", "room", "calleeCandidates");
 
     function clearDisconnectTimer() { if (disconnectTimer) { clearTimeout(disconnectTimer); disconnectTimer = null; } }
-    async function clearSubcollection(colRef) {
-      const snap = await getDocs(colRef);
-      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
-    }
+    async function clearSubcollection(colRef) { const snap = await getDocs(colRef); await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {}))); }
     function applyOpusBitrate(sdp, bitrateKbps = 32) {
       if (!sdp) return sdp;
       const bps = bitrateKbps * 1000;
-      return sdp.replace(/(a=fmtp:(\d+)\s+[^\r\n]*)/g, (line) => {
-        if (!line.includes("minptime")) return line;
-        return line.includes("maxaveragebitrate")
-          ? line.replace(/maxaveragebitrate=\d+/, `maxaveragebitrate=${bps}`)
-          : `${line};maxaveragebitrate=${bps};usedtx=1`;
-      });
+      return sdp.replace(/(a=fmtp:(\d+)\s+[^\r\n]*)/g, (line) => !line.includes("minptime") ? line : (line.includes("maxaveragebitrate") ? line.replace(/maxaveragebitrate=\d+/, `maxaveragebitrate=${bps}`) : `${line};maxaveragebitrate=${bps};usedtx=1`));
     }
     async function acquireMedia(mode) {
       const audioConstraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: 48000 };
@@ -1204,20 +1181,12 @@
       pc.oniceconnectionstatechange = async () => {
         if (!pc) return;
         const st = pc.iceConnectionState; callStats.textContent = `ICE: ${st}`;
-        if (st === "connected" || st === "completed") {
-          clearDisconnectTimer(); callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected";
-          remoteVideo.play().catch(() => {}); if (!timerInterval) startCallTimer();
-        } else if (st === "disconnected") {
+        if (st === "connected" || st === "completed") { clearDisconnectTimer(); callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected"; remoteVideo.play().catch(() => {}); if (!timerInterval) startCallTimer(); }
+        else if (st === "disconnected") {
           callStateText.textContent = "Reconnecting..."; clearDisconnectTimer();
           disconnectTimer = setTimeout(async () => {
             if (!pc || pc.iceConnectionState === "connected") return;
-            try {
-              if (isCaller && pc.restartIce && pc.signalingState === "stable") {
-                const offer = await pc.createOffer({ iceRestart: true }); offer.sdp = applyOpusBitrate(offer.sdp, 32);
-                await pc.setLocalDescription(offer);
-                await setDoc(callDocRef, { ...latestCallData, offer: { type: offer.type, sdp: offer.sdp }, updatedAt: Date.now() }, { merge: true });
-              }
-            } catch (_) {}
+            try { if (isCaller && pc.restartIce && pc.signalingState === "stable") { const offer = await pc.createOffer({ iceRestart: true }); offer.sdp = applyOpusBitrate(offer.sdp, 32); await pc.setLocalDescription(offer); await setDoc(callDocRef, { ...latestCallData, offer: { type: offer.type, sdp: offer.sdp }, updatedAt: Date.now() }, { merge: true }); } } catch (_) {}
           }, 4000);
         } else if (st === "failed") { clearDisconnectTimer(); await cleanupCall(true); }
       };
@@ -1236,10 +1205,7 @@
         }
       });
     }
-    async function flushRemoteIce() {
-      if (!pc || !pc.remoteDescription) return;
-      while (remoteIceQueue.length > 0) await pc.addIceCandidate(remoteIceQueue.shift()).catch(() => {});
-    }
+    async function flushRemoteIce() { if (!pc || !pc.remoteDescription) return; while (remoteIceQueue.length > 0) await pc.addIceCandidate(remoteIceQueue.shift()).catch(() => {}); }
     async function startOutgoingCall(mode) {
       if (callBusy || !auth.currentUser) return;
       if (latestCallData && latestCallData.status === "ringing" && latestCallData.caller !== auth.currentUser.email) { userSub.textContent = "Incoming call — tap Accept"; return; }
@@ -1271,24 +1237,15 @@
       finally { callBusy = false; }
     });
     declineCallBtn.addEventListener("click", async () => { incomingBox.style.display = "none"; await cleanupCall(true); });
-    function toggleMute() {
-      if (!localStream) return; isMuted = !isMuted;
-      localStream.getAudioTracks().forEach((t) => { t.enabled = !isMuted; });
-      muteBtn.textContent = isMuted ? "Muted" : "Mute"; muteBtn.classList.toggle("active", isMuted); fsMuteBtn.textContent = isMuted ? "Muted" : "Mute";
-    }
+    function toggleMute() { if (!localStream) return; isMuted = !isMuted; localStream.getAudioTracks().forEach((t) => { t.enabled = !isMuted; }); muteBtn.textContent = isMuted ? "Muted" : "Mute"; muteBtn.classList.toggle("active", isMuted); fsMuteBtn.textContent = isMuted ? "Muted" : "Mute"; }
     muteBtn.addEventListener("click", toggleMute); fsMuteBtn.addEventListener("click", toggleMute);
-    camBtn.addEventListener("click", () => {
-      if (!localStream) return; const videoTracks = localStream.getVideoTracks(); if (!videoTracks.length) return;
-      camOff = !camOff; videoTracks.forEach((t) => { t.enabled = !camOff; });
-      camBtn.textContent = camOff ? "Cam ON" : "Cam OFF"; camBtn.classList.toggle("off", camOff);
-    });
+    camBtn.addEventListener("click", () => { if (!localStream) return; const videoTracks = localStream.getVideoTracks(); if (!videoTracks.length) return; camOff = !camOff; videoTracks.forEach((t) => { t.enabled = !camOff; }); camBtn.textContent = camOff ? "Cam ON" : "Cam OFF"; camBtn.classList.toggle("off", camOff); });
     async function flipCamera() {
       if (!pc || !localStream || !localStream.getVideoTracks().length) return;
       const prevFacing = facingMode; facingMode = facingMode === "user" ? "environment" : "user";
       try {
         const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-        const nextTrack = nextStream.getVideoTracks()[0];
-        const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        const nextTrack = nextStream.getVideoTracks()[0]; const sender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
         if (sender && nextTrack) await sender.replaceTrack(nextTrack);
         localStream.getVideoTracks().forEach((t) => { t.stop(); localStream.removeTrack(t); });
         localStream.addTrack(nextTrack); applyVideoLayout();
@@ -1298,11 +1255,7 @@
     spkBtn.addEventListener("click", async () => {
       speakerBoost = !speakerBoost; spkBtn.textContent = speakerBoost ? "Spk ON" : "Speaker";
       if (remoteVideo && typeof remoteVideo.setSinkId === "function") {
-        try {
-          const devices = await navigator.mediaDevices.enumerateDevices(); const outputs = devices.filter((d) => d.kind === "audiooutput");
-          const target = speakerBoost ? outputs.find((d) => /speaker|loud/i.test(d.label)) : outputs.find((d) => /earpiece|communications|default/i.test(d.label));
-          if (target) await remoteVideo.setSinkId(target.deviceId);
-        } catch (_) {}
+        try { const devices = await navigator.mediaDevices.enumerateDevices(); const outputs = devices.filter((d) => d.kind === "audiooutput"); const target = speakerBoost ? outputs.find((d) => /speaker|loud/i.test(d.label)) : outputs.find((d) => /earpiece|communications|default/i.test(d.label)); if (target) await remoteVideo.setSinkId(target.deviceId); } catch (_) {}
       }
     });
     function listenCall(myEmail) {
@@ -1318,8 +1271,7 @@
         } else if (data.caller === myEmail && data.answer && pc && data.callId === activeCallId && pc.signalingState === "have-local-offer") {
           incomingBox.style.display = "none"; stopRingAlert();
           await pc.setRemoteDescription(new RTCSessionDescription(data.answer)).catch(() => {}); await flushRemoteIce();
-          callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected";
-          remoteVideo.play().catch(() => {}); if (!timerInterval) startCallTimer();
+          callStateText.textContent = (activeCallMode === "video" ? "Video: " : "Voice: ") + "Connected"; remoteVideo.play().catch(() => {}); if (!timerInterval) startCallTimer();
         }
       });
     }
