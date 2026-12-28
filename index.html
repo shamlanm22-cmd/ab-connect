@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=3.9" />
+  <link rel="manifest" href="./manifest.json?v=4.0" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -288,7 +288,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">1h Read Auto-Clear • Last Seen • Reply & Jump</div>
+        <div class="subtitle">5m Read Auto-Clear • Last Seen • Reply & Jump</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -325,7 +325,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v3.9 • 1h Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v4.0 • 5m Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -347,7 +347,7 @@
       </div>
 
       <div class="theme-bar">
-        <span>Auto-Clear: 1h after Seen</span>
+        <span>Auto-Clear: 5m after Seen</span>
         <div class="theme-pills">
           <button class="theme-pill active" type="button" data-theme="ocean">Ocean</button>
           <button class="theme-pill" type="button" data-theme="emerald">Emerald</button>
@@ -444,7 +444,7 @@
     const db = getFirestore(app);
 
     const ROOM_ID = "ab-private-room";
-    const SEEN_TTL_1H_MS = 60 * 60 * 1000;
+    const SEEN_TTL_1H_MS = 5 * 60 * 1000;
     const UNSEEN_MAX_24H_MS = 24 * 60 * 60 * 1000;
     const MAX_P2P_FILE_BYTES = 2 * 1024 * 1024;
     const CALL_START_TS = Date.now();
@@ -597,8 +597,10 @@
     }
     function remainingSeenLabel(readAt, now = Date.now()) {
       if (!readAt) return "";
-      const mins = Math.ceil(Math.max(0, SEEN_TTL_1H_MS - (now - readAt)) / 60000);
-      return mins <= 1 ? "<1m left" : `${mins}m left`;
+      const secs = Math.max(0, Math.ceil((SEEN_TTL_1H_MS - (now - readAt)) / 1000));
+      if (secs < 60) return `${secs}s left`;
+      const mins = Math.ceil(secs / 60);
+      return `${mins}m left`;
     }
     function dayKeyIST(ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); }
     function dayLabelIST(ms) {
@@ -1054,7 +1056,7 @@
         const localItems = readLocalCache(currentUserEmail);
         cachedDocs = localItems; renderMessages(currentUserEmail, localItems);
         subscribeMessages(currentUserEmail); listenCall(currentUserEmail); startPresence(currentUserEmail);
-        purgeTimer = setInterval(() => purgeExpiredLocalAndServer(currentUserEmail), 60000);
+        purgeTimer = setInterval(() => purgeExpiredLocalAndServer(currentUserEmail), 15000);
       } else { currentUserEmail = ""; detachListeners(); latestCallData = null; loadSavedCreds(); showScreen("login"); }
     });
 
