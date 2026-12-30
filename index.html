@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=4.3" />
+  <link rel="manifest" href="./manifest.json?v=4.4" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -99,22 +99,24 @@
 
     .topbar {
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px 10px; background: var(--surface); border-bottom: 1px solid var(--border);
     }
-    .peer-info { min-width: 0; }
-    .peer-name { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .peer-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-info { min-width: 0; flex: 1; }
+    .peer-name { font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; white-space: nowrap; overflow: visible; }
     .presence-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
     .presence-dot.online { background: var(--ok); }
 
-    /* Last Seen / Online: നീല ബാക്ക്ഗ്രൗണ്ടിൽ പിങ്ക് ടെക്സ്റ്റ്, വലിയ ഫോണ്ട് */
+    /* Last Seen / Online: നീല ബാക്ക്ഗ്രൗണ്ടിൽ പിങ്ക് ടെക്സ്റ്റ്, AM/PM കട്ട് ആകാതിരിക്കാൻ nowrap */
     #userSub {
       display: inline-block;
+      flex-shrink: 0;
+      white-space: nowrap;
       font-size: 0.82rem;
       font-weight: 700;
       color: #f9a8d4;
       background: #2563eb;
-      padding: 2px 11px;
+      padding: 2px 10px;
       border-radius: 999px;
       letter-spacing: 0.01em;
     }
@@ -123,7 +125,7 @@
     .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .pill-btn {
       border: 1px solid var(--border); background: var(--surface-2); color: #fff;
-      border-radius: 999px; padding: 6px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;
+      border-radius: 999px; padding: 6px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
     }
     .pill-call { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; }
     .pill-video { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: transparent; }
@@ -358,7 +360,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v4.3 • 5m Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v4.4 • 5m Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -646,13 +648,13 @@
     function formatMsgTime(ts) {
       const ms = typeof ts === "number" ? ts : (ts?.toMillis ? ts.toMillis() : (ts ? new Date(ts).getTime() : NaN));
       if (!Number.isFinite(ms)) return "";
-      return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+      return new Date(ms).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
     }
     function formatLastSeen(ms) {
       if (!ms) return "Offline";
       const timeStr = formatMsgTime(ms);
       const key = dayKeyIST(ms);
-      if (key === dayKeyIST(Date.now())) return `Last seen today ${timeStr}`;
+      if (key === dayKeyIST(Date.now())) return `Last seen ${timeStr}`;
       if (key === dayKeyIST(Date.now() - 86400000)) return `Last seen yesterday ${timeStr}`;
       const dStr = new Date(ms).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" });
       return `Last seen ${dStr}, ${timeStr}`;
