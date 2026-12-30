@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=4.0" />
+  <link rel="manifest" href="./manifest.json?v=4.1" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -102,11 +102,24 @@
       padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
     }
     .peer-info { min-width: 0; }
-    .peer-name { font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .peer-sub { display: flex; align-items: center; gap: 6px; font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .presence-dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
+    .peer-name { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .presence-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
     .presence-dot.online { background: var(--ok); }
-    .typing-text { color: #34d399; font-weight: 600; }
+
+    /* Last Seen വലിയ ഫോണ്ടിലും നീല ബാക്ക്ഗ്രൗണ്ടിൽ വെളുത്ത ടെക്സ്റ്റായും */
+    #userSub {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: #2563eb;
+      padding: 2px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+    .typing-text { color: #fef08a; font-weight: 700; }
+
     .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .pill-btn {
       border: 1px solid var(--border); background: var(--surface-2); color: #fff;
@@ -201,11 +214,13 @@
       background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
       color: #cbd5e1; font-size: 0.72rem; font-weight: 600;
     }
+
+    /* ഫോണ്ട് സൈസ് 15px-ൽ നിന്ന് 16px ആക്കി */
     .msg {
       max-width: 82%; padding: 10px 14px; border-radius: 18px;
       background: var(--peer-bg); color: #F1F5F9;
       border: 1.5px solid var(--gold-border);
-      font-size: 15px; line-height: 1.5; word-break: break-word;
+      font-size: 16px; line-height: 1.5; word-break: break-word;
       align-self: flex-start; border-bottom-left-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.55), 0 8px 18px rgba(0,0,0,0.35);
       transition: box-shadow 0.25s ease, transform 0.25s ease;
@@ -216,6 +231,62 @@
       border-bottom-left-radius: 18px; border-bottom-right-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.65), 0 10px 20px rgba(2,6,23,0.55);
     }
+
+    /* Account (app-b) പിങ്ക് ബോക്സ് & കടുത്ത നിറത്തിലുള്ള ടെക്സ്റ്റ് */
+    .msg.sender-account {
+      background: #fce7f3;
+      color: #111827;
+      border: 1.5px solid #f472b6;
+      box-shadow: 0 4px 0 rgba(219, 39, 119, 0.28), 0 8px 18px rgba(0, 0, 0, 0.25);
+    }
+    .msg.sender-account .msg-meta {
+      color: #9d174d !important;
+      font-weight: 700;
+      opacity: 1;
+    }
+    .msg.sender-account .msg-act-btn {
+      background: rgba(157, 23, 77, 0.1);
+      color: #831843;
+    }
+    .msg.sender-account .msg-act-btn.del {
+      color: #be123c;
+    }
+    .msg.sender-account .msg-quote {
+      background: #fbcfe8;
+      border-left-color: #db2777;
+      color: #1f2937;
+    }
+    .msg.sender-account .msg-quote-sender {
+      color: #9d174d;
+    }
+    .msg.sender-account .msg-edited {
+      color: #475569;
+    }
+    .msg.sender-account .react-chip {
+      background: #fdf2f8;
+      color: #1f2937;
+      border-color: #f472b6;
+    }
+    .msg.sender-account .msg-time {
+      color: #334155;
+      opacity: 1;
+    }
+    .msg.sender-account .msg-ttl {
+      color: #b45309;
+      opacity: 1;
+    }
+    .msg.sender-account .msg-receipt.sent {
+      color: #334155;
+    }
+    .msg.sender-account .msg-receipt.seen {
+      color: #15803d;
+      text-shadow: none;
+    }
+    .msg.sender-account a {
+      color: #9d174d !important;
+      font-weight: 600;
+    }
+
     .msg.highlight {
       box-shadow: 0 0 0 3px var(--gold-bright), 0 12px 24px rgba(212, 175, 55, 0.45);
       transform: scale(1.015);
@@ -325,7 +396,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v4.0 • 5m Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v4.1 • 5m Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -552,7 +623,7 @@
     const declineCallBtn = document.getElementById("declineCallBtn");
 
     let unsubMsgs = null, unsubCall = null, unsubRemoteIce = null, unsubPresence = null;
-    let presenceTimer = null, presencePollTimer = null, purgeTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null, typingTimer = null;
+    let presenceTimer = null, presencePollTimer = null, purgeTimer = null, ttlTickTimer = null, statsTimer = null, disconnectTimer = null, timerInterval = null, ringInterval = null, typingTimer = null;
     let pc = null, dataChannel = null, localStream = null, remoteStream = null, ringCtx = null;
     let latestCallData = null, remoteIceQueue = [];
     let isMuted = false, camOff = false, speakerBoost = false, callBusy = false, videoSwapped = false;
@@ -599,8 +670,9 @@
       if (!readAt) return "";
       const secs = Math.max(0, Math.ceil((SEEN_TTL_1H_MS - (now - readAt)) / 1000));
       if (secs < 60) return `${secs}s left`;
-      const mins = Math.ceil(secs / 60);
-      return `${mins}m left`;
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return `${m}m ${String(s).padStart(2, "0")}s left`;
     }
     function dayKeyIST(ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); }
     function dayLabelIST(ms) {
@@ -634,9 +706,11 @@
     function appendFooter(div, timeMs, isMine, isSeen, readAt) {
       const footer = document.createElement("div");
       footer.className = "msg-footer";
-      if (isSeen) {
+      if (isSeen && readAt) {
         const ttl = document.createElement("span");
-        ttl.className = "msg-ttl"; ttl.textContent = remainingSeenLabel(readAt);
+        ttl.className = "msg-ttl";
+        ttl.dataset.readAt = String(readAt);
+        ttl.textContent = remainingSeenLabel(readAt);
         footer.appendChild(ttl);
       }
       const timeEl = document.createElement("span");
@@ -649,6 +723,15 @@
         footer.appendChild(receipt);
       }
       div.appendChild(footer);
+    }
+
+    // Live Countdown updater (ഫ്ലിക്കർ ഇല്ലാതെ ഓരോ സെക്കൻഡിലും സമയം പുതുക്കുന്നു)
+    function updateLiveTtls() {
+      const now = Date.now();
+      document.querySelectorAll(".msg-ttl[data-read-at]").forEach((el) => {
+        const ra = Number(el.dataset.readAt);
+        if (ra) el.textContent = remainingSeenLabel(ra, now);
+      });
     }
 
     function localStoreKey(email) { return `ab_msgs_1h_${(email || "default").replace(/[^a-zA-Z0-9]/g, "_")}`; }
@@ -749,8 +832,9 @@
         }
 
         const isMine = m.sender === myEmail;
+        const isAccount = m.sender === "app-b@abconnect.example";
         const div = document.createElement("div");
-        div.className = "msg" + (isMine ? " mine" : "");
+        div.className = "msg" + (isMine ? " mine" : "") + (isAccount ? " sender-account" : "");
         if (m.id) div.dataset.msgId = m.id;
 
         const top = document.createElement("div");
@@ -849,15 +933,16 @@
           frag.appendChild(divider);
         }
         const isMine = f.sender === myEmail;
+        const isAccount = f.sender === "app-b@abconnect.example";
         const div = document.createElement("div");
-        div.className = "msg" + (isMine ? " mine" : "");
+        div.className = "msg" + (isMine ? " mine" : "") + (isAccount ? " sender-account" : "");
         const meta = document.createElement("div");
         meta.className = "msg-meta"; meta.textContent = `${labelForSender(f.sender)} • P2P File`;
         div.appendChild(meta);
         const link = document.createElement("a");
         link.href = f.fileData; link.download = f.fileName;
         const sizeLabel = f.fileSize ? ` (${formatBytes(f.fileSize)})` : "";
-        link.textContent = `📎 ${f.fileName}${sizeLabel}`; link.style.color = "#e2e8f0";
+        link.textContent = `📎 ${f.fileName}${sizeLabel}`; link.style.color = isAccount ? "#9d174d" : "#e2e8f0";
         div.appendChild(link);
         appendFooter(div, ms, false, false, null);
         frag.appendChild(div);
@@ -921,6 +1006,7 @@
       if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
       if (presencePollTimer) { clearInterval(presencePollTimer); presencePollTimer = null; }
       if (purgeTimer) { clearInterval(purgeTimer); purgeTimer = null; }
+      if (ttlTickTimer) { clearInterval(ttlTickTimer); ttlTickTimer = null; }
       if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
       peerOnlineState = false; peerTypingState = false; markedSeenIds.clear(); lastRenderedCount = 0; unreadBelow = 0; updateUnreadUi();
     }
@@ -1057,6 +1143,7 @@
         cachedDocs = localItems; renderMessages(currentUserEmail, localItems);
         subscribeMessages(currentUserEmail); listenCall(currentUserEmail); startPresence(currentUserEmail);
         purgeTimer = setInterval(() => purgeExpiredLocalAndServer(currentUserEmail), 15000);
+        ttlTickTimer = setInterval(updateLiveTtls, 1000);
       } else { currentUserEmail = ""; detachListeners(); latestCallData = null; loadSavedCreds(); showScreen("login"); }
     });
 
