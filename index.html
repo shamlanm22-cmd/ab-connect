@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=4.1" />
+  <link rel="manifest" href="./manifest.json?v=4.2" />
   <title>AB Connect Pro</title>
   <style>
     :root {
@@ -215,12 +215,12 @@
       color: #cbd5e1; font-size: 0.72rem; font-weight: 600;
     }
 
-    /* ഫോണ്ട് സൈസ് 15px-ൽ നിന്ന് 16px ആക്കി */
+    /* ഫോണ്ട് സൈസ് 16px-ൽ നിന്ന് 17px ആക്കി */
     .msg {
-      max-width: 82%; padding: 10px 14px; border-radius: 18px;
+      max-width: 84%; padding: 10px 14px; border-radius: 18px;
       background: var(--peer-bg); color: #F1F5F9;
       border: 1.5px solid var(--gold-border);
-      font-size: 16px; line-height: 1.5; word-break: break-word;
+      font-size: 17px; line-height: 1.5; word-break: break-word;
       align-self: flex-start; border-bottom-left-radius: 6px;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.55), 0 8px 18px rgba(0,0,0,0.35);
       transition: box-shadow 0.25s ease, transform 0.25s ease;
@@ -239,53 +239,17 @@
       border: 1.5px solid #f472b6;
       box-shadow: 0 4px 0 rgba(219, 39, 119, 0.28), 0 8px 18px rgba(0, 0, 0, 0.25);
     }
-    .msg.sender-account .msg-meta {
-      color: #9d174d !important;
-      font-weight: 700;
-      opacity: 1;
-    }
-    .msg.sender-account .msg-act-btn {
-      background: rgba(157, 23, 77, 0.1);
-      color: #831843;
-    }
-    .msg.sender-account .msg-act-btn.del {
-      color: #be123c;
-    }
-    .msg.sender-account .msg-quote {
-      background: #fbcfe8;
-      border-left-color: #db2777;
-      color: #1f2937;
-    }
-    .msg.sender-account .msg-quote-sender {
-      color: #9d174d;
-    }
-    .msg.sender-account .msg-edited {
-      color: #475569;
-    }
-    .msg.sender-account .react-chip {
-      background: #fdf2f8;
-      color: #1f2937;
-      border-color: #f472b6;
-    }
-    .msg.sender-account .msg-time {
-      color: #334155;
-      opacity: 1;
-    }
-    .msg.sender-account .msg-ttl {
-      color: #b45309;
-      opacity: 1;
-    }
-    .msg.sender-account .msg-receipt.sent {
-      color: #334155;
-    }
-    .msg.sender-account .msg-receipt.seen {
-      color: #15803d;
-      text-shadow: none;
-    }
-    .msg.sender-account a {
-      color: #9d174d !important;
-      font-weight: 600;
-    }
+    .msg.sender-account .msg-meta { color: #9d174d !important; font-weight: 700; opacity: 1; }
+    .msg.sender-account .msg-act-btn { background: rgba(157, 23, 77, 0.1); color: #831843; }
+    .msg.sender-account .msg-act-btn.del { color: #be123c; }
+    .msg.sender-account .msg-quote { background: #fbcfe8; border-left-color: #db2777; color: #1f2937; }
+    .msg.sender-account .msg-quote-sender { color: #9d174d; }
+    .msg.sender-account .msg-edited { color: #475569; }
+    .msg.sender-account .react-chip { background: #fdf2f8; color: #1f2937; border-color: #f472b6; }
+    .msg.sender-account .msg-time { color: #334155; opacity: 1; }
+    .msg.sender-account .msg-ttl { color: #b45309; opacity: 1; }
+    .msg.sender-account .msg-receipt.sent { color: #334155; }
+    .msg.sender-account a { color: #9d174d !important; font-weight: 600; }
 
     .msg.highlight {
       box-shadow: 0 0 0 3px var(--gold-bright), 0 12px 24px rgba(212, 175, 55, 0.45);
@@ -312,15 +276,35 @@
       border: 1px solid rgba(255,255,255,0.16); background: rgba(15,23,42,0.7);
       color: #f8fafc; border-radius: 999px; padding: 1px 7px; font-size: 11px; cursor: pointer;
     }
+    .msg-audio {
+      width: 220px; max-width: 100%; height: 36px; margin-top: 4px; border-radius: 999px; outline: none;
+    }
+    .voice-label {
+      font-size: 11.5px; opacity: 0.85; margin-bottom: 2px; font-weight: 600;
+    }
+
     .msg-footer {
       display: flex; align-items: center; justify-content: flex-end; gap: 6px;
-      margin-top: 5px; font-size: 11px; line-height: 1.2; flex-wrap: wrap;
+      margin-top: 6px; font-size: 11px; line-height: 1.2; flex-wrap: wrap;
     }
     .msg-ttl { color: #fbbf24; opacity: 0.9; font-variant-numeric: tabular-nums; }
     .msg-time { color: #CBD5E1; opacity: 0.85; font-variant-numeric: tabular-nums; }
-    .msg-receipt { font-weight: 700; }
+
+    /* വെള്ള ഓവൽ ബാഡ്ജിൽ പച്ച ഡബിൾ ടിക്ക് (✓✓ Seen) */
+    .msg-receipt {
+      display: inline-flex; align-items: center; gap: 3px; font-weight: 700; line-height: 1;
+    }
     .msg-receipt.sent { color: #F8FAFC; opacity: 0.9; }
-    .msg-receipt.seen { color: #22C55E; text-shadow: 0 0 8px rgba(34, 197, 94, 0.4); }
+    .msg-receipt.seen,
+    .msg.sender-account .msg-receipt.seen {
+      background: #ffffff;
+      color: #16a34a !important;
+      border: 1px solid #86efac;
+      padding: 3px 9px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+      text-shadow: none;
+    }
 
     #jumpBottomBtn {
       display: none; position: absolute; right: 14px; bottom: 12px; z-index: 20;
@@ -342,15 +326,27 @@
     }
 
     .composer {
-      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      display: flex; align-items: center; gap: 6px; padding: 10px 10px;
       background: var(--surface); border-top: 1px solid var(--border);
     }
-    .composer input[type="text"] { flex: 1; margin: 0; padding: 10px 14px; border-radius: 999px; border: 1.6px solid var(--gold-border); }
+    .composer input[type="text"] {
+      flex: 1; min-width: 0; margin: 0; padding: 10px 12px; border-radius: 999px;
+      border: 1.6px solid var(--gold-border); font-size: 16px;
+    }
     .composer button {
-      border: 0; border-radius: 999px; padding: 10px 14px; font-weight: 700; color: #fff;
-      cursor: pointer; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: 0; border-radius: 999px; padding: 10px 12px; font-weight: 700; color: #fff;
+      cursor: pointer; background: linear-gradient(135deg, var(--accent), var(--accent-2)); flex-shrink: 0;
     }
     #attachBtn { background: var(--surface-2); border: 1px solid var(--border); }
+    #voiceNoteBtn { background: #0f766e; border: 1px solid rgba(255,255,255,0.2); }
+    #voiceNoteBtn.recording {
+      background: #dc2626;
+      animation: recPulse 1s infinite;
+    }
+    @keyframes recPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
   </style>
 </head>
 <body data-theme="ocean">
@@ -359,7 +355,7 @@
       <div class="login-box">
         <div class="app-icon">AB</div>
         <h1>AB Connect Pro</h1>
-        <div class="subtitle">5m Read Auto-Clear • Last Seen • Reply & Jump</div>
+        <div class="subtitle">Voice Note • 5m Auto-Clear • Last Seen • Reply</div>
 
         <div class="theme-row">
           <button class="theme-dot active" type="button" data-theme="ocean" title="Ocean Blue"></button>
@@ -396,7 +392,7 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v4.1 • 5m Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v4.2 • 5m Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
@@ -478,7 +474,8 @@
 
       <form id="msgForm" class="composer">
         <input id="fileInput" type="file" style="display:none;" />
-        <button id="attachBtn" type="button">+</button>
+        <button id="attachBtn" type="button" title="Attach P2P File">+</button>
+        <button id="voiceNoteBtn" type="button" title="Record Voice Note">🎤</button>
         <input id="msgInput" type="text" placeholder="Message..." autocomplete="off" />
         <button type="submit">Send</button>
       </form>
@@ -518,6 +515,7 @@
     const SEEN_TTL_1H_MS = 5 * 60 * 1000;
     const UNSEEN_MAX_24H_MS = 24 * 60 * 60 * 1000;
     const MAX_P2P_FILE_BYTES = 2 * 1024 * 1024;
+    const MAX_VOICE_NOTE_MS = 35000; // പരമാവധി ~35 സെക്കൻഡ് (Firestore 1MB ലിമിറ്റ് സുരക്ഷിതമായി പാലിക്കാൻ)
     const CALL_START_TS = Date.now();
     const VALID_THEMES = ["ocean", "emerald", "sunset", "violet"];
     const DISPLAY_NAMES = {
@@ -596,6 +594,7 @@
     const msgInput = document.getElementById("msgInput");
     const fileInput = document.getElementById("fileInput");
     const attachBtn = document.getElementById("attachBtn");
+    const voiceNoteBtn = document.getElementById("voiceNoteBtn");
     const clearChatBtn = document.getElementById("clearChatBtn");
     const signOutBtn = document.getElementById("signOutBtn");
     const voiceBtn = document.getElementById("voiceBtn");
@@ -634,6 +633,9 @@
     let cachedDocs = [];
     let p2pFiles = [];
 
+    // Voice Note Recording State
+    let mediaRecorder = null, audioChunks = [], recStream = null, recTimer = null, recStartMs = 0, isRecordingVoice = false;
+
     function isNearBottom() {
       return messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 90;
     }
@@ -650,7 +652,7 @@
     });
 
     function setReplyTarget(msg) {
-      replyTarget = msg ? { id: msg.id, sender: msg.sender, text: msg.text || "" } : null;
+      replyTarget = msg ? { id: msg.id, sender: msg.sender, text: msg.audioData ? "🎤 Voice note" : (msg.text || "") } : null;
       if (replyTarget) {
         replyText.textContent = `Reply to ${labelForSender(replyTarget.sender)}: ${replyTarget.text}`;
         replyBanner.classList.add("active");
@@ -725,7 +727,6 @@
       div.appendChild(footer);
     }
 
-    // Live Countdown updater (ഫ്ലിക്കർ ഇല്ലാതെ ഓരോ സെക്കൻഡിലും സമയം പുതുക്കുന്നു)
     function updateLiveTtls() {
       const now = Date.now();
       document.querySelectorAll(".msg-ttl[data-read-at]").forEach((el) => {
@@ -747,7 +748,9 @@
     function writeLocalCache(email, items) {
       try {
         const now = Date.now();
-        localStorage.setItem(localStoreKey(email), JSON.stringify(items.filter((m) => !m.deleted && !isExpiredMsg(m, now)).slice(-120)));
+        // വലിയ audioData ലോക്കൽ സ്റ്റോറേജ് നിറയ്ക്കാതിരിക്കാൻ ഒഴിവാക്കി സൂക്ഷിക്കുന്നു
+        const light = items.filter((m) => !m.deleted && !isExpiredMsg(m, now)).slice(-120).map((m) => (m.audioData ? { ...m, audioData: null } : m));
+        localStorage.setItem(localStoreKey(email), JSON.stringify(light));
       } catch (_) {}
     }
 
@@ -769,7 +772,7 @@
     }
 
     async function handleEditMessage(msg) {
-      if (!msg?.id || String(msg.id).startsWith("local-") || msg.deleted) return;
+      if (!msg?.id || String(msg.id).startsWith("local-") || msg.deleted || msg.audioData) return;
       const nextText = prompt("മെസ്സേജ് എഡിറ്റ് ചെയ്യുക:", msg.text || "");
       if (nextText === null) return;
       const trimmed = nextText.trim();
@@ -852,10 +855,12 @@
           repBtn.addEventListener("click", () => setReplyTarget(m));
           acts.appendChild(repBtn);
 
-          const copyBtn = document.createElement("button");
-          copyBtn.type = "button"; copyBtn.className = "msg-act-btn"; copyBtn.textContent = "Copy";
-          copyBtn.addEventListener("click", () => copyMsgText(m.text || "", copyBtn));
-          acts.appendChild(copyBtn);
+          if (!m.audioData) {
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button"; copyBtn.className = "msg-act-btn"; copyBtn.textContent = "Copy";
+            copyBtn.addEventListener("click", () => copyMsgText(m.text || "", copyBtn));
+            acts.appendChild(copyBtn);
+          }
 
           const reactBtn = document.createElement("button");
           reactBtn.type = "button"; reactBtn.className = "msg-act-btn"; reactBtn.textContent = "👍";
@@ -868,13 +873,16 @@
           acts.appendChild(heartBtn);
 
           if (isMine) {
-            const editBtn = document.createElement("button");
-            editBtn.type = "button"; editBtn.className = "msg-act-btn"; editBtn.textContent = "Edit";
-            editBtn.addEventListener("click", () => handleEditMessage(m));
+            if (!m.audioData) {
+              const editBtn = document.createElement("button");
+              editBtn.type = "button"; editBtn.className = "msg-act-btn"; editBtn.textContent = "Edit";
+              editBtn.addEventListener("click", () => handleEditMessage(m));
+              acts.appendChild(editBtn);
+            }
             const delBtn = document.createElement("button");
             delBtn.type = "button"; delBtn.className = "msg-act-btn del"; delBtn.textContent = "Del";
             delBtn.addEventListener("click", () => handleDeleteMessage(m));
-            acts.appendChild(editBtn); acts.appendChild(delBtn);
+            acts.appendChild(delBtn);
           }
           top.appendChild(acts);
         }
@@ -893,14 +901,27 @@
           div.appendChild(qBox);
         }
 
-        const body = document.createElement("div");
-        body.textContent = m.text || "";
-        if (m.editedAt) {
-          const ed = document.createElement("span");
-          ed.className = "msg-edited"; ed.textContent = `(edited ${formatMsgTime(m.editedAt)})`;
-          body.appendChild(ed);
+        if (m.audioData) {
+          const vLabel = document.createElement("div");
+          vLabel.className = "voice-label";
+          vLabel.textContent = m.audioDurSec ? `🎤 Voice Note (${m.audioDurSec}s)` : "🎤 Voice Note";
+          div.appendChild(vLabel);
+          const audioEl = document.createElement("audio");
+          audioEl.className = "msg-audio";
+          audioEl.controls = true;
+          audioEl.preload = "metadata";
+          audioEl.src = m.audioData;
+          div.appendChild(audioEl);
+        } else {
+          const body = document.createElement("div");
+          body.textContent = m.text || "";
+          if (m.editedAt) {
+            const ed = document.createElement("span");
+            ed.className = "msg-edited"; ed.textContent = `(edited ${formatMsgTime(m.editedAt)})`;
+            body.appendChild(ed);
+          }
+          div.appendChild(body);
         }
-        div.appendChild(body);
 
         if (m.reactions && typeof m.reactions === "object") {
           const counts = {};
@@ -960,6 +981,95 @@
       }
       updateUnreadUi();
     }
+
+    // ---- Voice Note Recording (Non-P2P, stored directly in Firestore) ----
+    function pickSupportedAudioMime() {
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      for (const mime of candidates) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(mime)) return mime;
+      }
+      return "";
+    }
+
+    function stopVoiceRecordingUI() {
+      isRecordingVoice = false;
+      voiceNoteBtn.classList.remove("recording");
+      voiceNoteBtn.textContent = "🎤";
+      if (recTimer) { clearInterval(recTimer); recTimer = null; }
+    }
+
+    async function sendVoiceNoteBlob(blob, durationSec) {
+      const user = auth.currentUser;
+      if (!user || !blob || blob.size === 0) return;
+      if (blob.size > 700 * 1024) {
+        alert("വോയ്സ് നോട്ട് വലുപ്പക്കൂടുതലാണ്. ദയവായി കുറഞ്ഞ സമയം (30 സെക്കൻഡിനുള്ളിൽ) റെക്കോർഡ് ചെയ്യുക.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result;
+        const quote = replyTarget ? { id: replyTarget.id, sender: replyTarget.sender, text: replyTarget.text } : null;
+        setReplyTarget(null);
+        const nowMs = Date.now();
+        try {
+          await addDoc(collection(db, "rooms", ROOM_ID, "messages"), {
+            sender: user.email,
+            text: "🎤 Voice Note",
+            audioData: dataUrl,
+            audioDurSec: Math.max(1, Math.round(durationSec)),
+            createdAt: serverTimestamp(),
+            createdAtMs: nowMs,
+            readAt: null, readBy: null, editedAt: null, deleted: false,
+            replyTo: quote, reactions: {}
+          });
+        } catch (err) {
+          userSub.textContent = "Voice send failed: " + (err.code || err.message);
+        }
+      };
+      reader.readAsDataURL(blob);
+    }
+
+    voiceNoteBtn.addEventListener("click", async () => {
+      if (!auth.currentUser) return;
+      if (isRecordingVoice && mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mime = pickSupportedAudioMime();
+        const opts = mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 };
+        mediaRecorder = new MediaRecorder(recStream, opts);
+        audioChunks = [];
+        recStartMs = Date.now();
+        isRecordingVoice = true;
+        voiceNoteBtn.classList.add("recording");
+        voiceNoteBtn.textContent = "⏹ 0s";
+
+        mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) audioChunks.push(ev.data); };
+        mediaRecorder.onstop = () => {
+          const durSec = (Date.now() - recStartMs) / 1000;
+          const mimeType = mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(audioChunks, { type: mimeType });
+          if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
+          stopVoiceRecordingUI();
+          sendVoiceNoteBlob(blob, durSec);
+        };
+
+        mediaRecorder.start();
+        recTimer = setInterval(() => {
+          const elapsedMs = Date.now() - recStartMs;
+          const secs = Math.floor(elapsedMs / 1000);
+          voiceNoteBtn.textContent = `⏹ ${secs}s`;
+          if (elapsedMs >= MAX_VOICE_NOTE_MS && mediaRecorder && mediaRecorder.state === "recording") {
+            mediaRecorder.stop();
+          }
+        }, 500);
+      } catch (err) {
+        stopVoiceRecordingUI();
+        alert("മൈക്രോഫോൺ ആക്സസ് ലഭിച്ചില്ല: " + err.message);
+      }
+    });
 
     function playRingTone() {
       try {
@@ -1157,6 +1267,7 @@
           const ts = m.createdAtMs || (m.createdAt?.toMillis ? m.createdAt.toMillis() : now);
           const item = {
             id: d.id, sender: m.sender || "", text: m.text || "",
+            audioData: m.audioData || null, audioDurSec: m.audioDurSec || null,
             readAt: m.readAt || null, createdAtMs: ts,
             editedAt: m.editedAt || null, deleted: Boolean(m.deleted),
             replyTo: m.replyTo || null, reactions: m.reactions || {}
