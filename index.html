@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#3b82f6" />
-  <link rel="manifest" href="./manifest.json?v=4.4" />
+  <link rel="manifest" href="./manifest.json?v=4.5" />
   <title>AB Connect Pro</title>
   <style>
     :root {
       --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b;
       --text: #f8fafc; --muted: #94a3b8; --accent: #3b82f6; --accent-2: #2563eb;
       --border: rgba(148, 163, 184, 0.16); --danger: #ef4444; --ok: #10b981;
-      --mine-bg: #0F172A; --peer-bg: #065F46; --ring: rgba(59, 130, 246, 0.28);
+      --mine-bg: #064e3b; --peer-bg: #1e3a8a; --ring: rgba(59, 130, 246, 0.28);
       --gold-border: #d4af37; --gold-bright: #f5d77f; --gold-glow: rgba(212, 175, 55, 0.34);
     }
     body[data-theme="ocean"] { --bg: #0b1220; --bg-glow: #172b4e; --surface: #131f36; --surface-2: #1b2c4b; --accent: #3b82f6; --accent-2: #2563eb; --ring: rgba(59, 130, 246, 0.28); }
@@ -97,17 +97,24 @@
     #loginErr { margin-top: 10px; font-size: 0.83rem; color: #fca5a5; min-height: 1.2em; white-space: pre-wrap; }
     .footer-note { margin-top: 14px; text-align: center; font-size: 0.75rem; color: var(--muted); }
 
+    /* Topbar 2 വരിയായി ക്രമീകരിച്ചതിനാൽ Last Seen AM/PM ഒരിക്കലും കട്ട് ആകില്ല */
     .topbar {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 10px 10px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+      padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .topbar-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
     }
     .peer-info { min-width: 0; flex: 1; }
-    .peer-name { font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .peer-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; white-space: nowrap; overflow: visible; }
-    .presence-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
+    .peer-name { font-weight: 700; font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .peer-sub {
+      display: flex; align-items: center; gap: 6px; width: 100%;
+      white-space: nowrap; overflow: visible;
+    }
+    .presence-dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; display: inline-block; flex-shrink: 0; }
     .presence-dot.online { background: var(--ok); }
 
-    /* Last Seen / Online: നീല ബാക്ക്ഗ്രൗണ്ടിൽ പിങ്ക് ടെക്സ്റ്റ്, AM/PM കട്ട് ആകാതിരിക്കാൻ nowrap */
+    /* Last Seen / Online: നീല ബാക്ക്ഗ്രൗണ്ടിൽ പിങ്ക് ടെക്സ്റ്റ്, വെളുത്ത ബോർഡർ, AM/PM പൂർണ്ണമായി കാണും */
     #userSub {
       display: inline-block;
       flex-shrink: 0;
@@ -116,7 +123,8 @@
       font-weight: 700;
       color: #f9a8d4;
       background: #2563eb;
-      padding: 2px 10px;
+      border: 1.5px solid #ffffff;
+      padding: 2px 12px;
       border-radius: 999px;
       letter-spacing: 0.01em;
     }
@@ -125,7 +133,7 @@
     .top-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .pill-btn {
       border: 1px solid var(--border); background: var(--surface-2); color: #fff;
-      border-radius: 999px; padding: 6px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+      border-radius: 999px; padding: 6px 9px; font-size: 0.73rem; font-weight: 700; cursor: pointer;
     }
     .pill-call { background: linear-gradient(135deg, #10b981, #059669); border-color: transparent; }
     .pill-video { background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-color: transparent; }
@@ -217,23 +225,23 @@
       color: #cbd5e1; font-size: 0.72rem; font-weight: 600;
     }
 
-    /* ലഭിക്കുന്ന മെസ്സേജ്: കടും പച്ചയിൽ വെളുത്ത ടെക്സ്റ്റ്, 17px ഫോണ്ട് */
+    /* ലഭിക്കുന്ന മെസ്സേജ്: കടുത്ത നീല ബോക്സിൽ വെളുത്ത ടെക്സ്റ്റ് & വെളുത്ത ബോർഡർ */
     .msg {
       max-width: 84%; padding: 10px 14px; border-radius: 18px;
       background: var(--peer-bg); color: #FFFFFF;
-      border: 1.5px solid #34d399;
+      border: 2px solid #FFFFFF;
       font-size: 17px; line-height: 1.5; word-break: break-word;
       align-self: flex-start; border-bottom-left-radius: 6px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 0 rgba(6, 78, 59, 0.75), 0 8px 18px rgba(0,0,0,0.35);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 0 rgba(23, 37, 84, 0.85), 0 8px 18px rgba(0,0,0,0.4);
       transition: box-shadow 0.25s ease, transform 0.25s ease;
     }
 
-    /* അയക്കുന്ന മെസ്സേജ്: ഡാർക്ക് ഷേഡിൽ വെളുത്ത ടെക്സ്റ്റ് */
+    /* അയക്കുന്ന മെസ്സേജ്: ഡാർക്ക് പച്ച ബോക്സിൽ വെളുത്ത ടെക്സ്റ്റ് & വെളുത്ത ബോർഡർ */
     .msg.mine {
-      align-self: flex-end; background: var(--mine-bg); color: #F8FAFC;
-      border: 1.5px solid var(--gold-bright);
+      align-self: flex-end; background: var(--mine-bg); color: #FFFFFF;
+      border: 2px solid #FFFFFF;
       border-bottom-left-radius: 18px; border-bottom-right-radius: 6px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(120,88,12,0.65), 0 10px 20px rgba(2,6,23,0.55);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 0 rgba(2, 44, 34, 0.85), 0 10px 20px rgba(2,6,23,0.55);
     }
 
     .msg.highlight {
@@ -241,38 +249,38 @@
       transform: scale(1.015);
     }
     .msg-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-    .msg-meta { font-size: 11.5px; line-height: 1.2; color: #d1fae5; font-weight: 600; opacity: 0.95; }
-    .msg.mine .msg-meta { color: var(--gold-bright); }
+    .msg-meta { font-size: 11.5px; line-height: 1.2; color: #dbeafe; font-weight: 700; opacity: 0.95; }
+    .msg.mine .msg-meta { color: #a7f3d0; }
     .msg-actions { display: inline-flex; gap: 4px; flex-wrap: wrap; }
     .msg-act-btn {
-      border: 0; background: rgba(255,255,255,0.14); color: #ffffff;
+      border: 0; background: rgba(255,255,255,0.16); color: #ffffff;
       border-radius: 999px; padding: 1px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
     }
     .msg-act-btn.del { color: #fecaca; }
     .msg-quote {
-      border-left: 3px solid var(--gold-bright); padding: 4px 8px; margin-bottom: 6px;
-      border-radius: 8px; background: rgba(0, 0, 0, 0.35); font-size: 12px; color: #f1f5f9;
+      border-left: 3px solid #ffffff; padding: 4px 8px; margin-bottom: 6px;
+      border-radius: 8px; background: rgba(0, 0, 0, 0.35); font-size: 12px; color: #f8fafc;
       cursor: pointer;
     }
-    .msg-quote-sender { font-weight: 700; color: var(--gold-bright); font-size: 11px; }
+    .msg-quote-sender { font-weight: 700; color: #fde68a; font-size: 11px; }
     .msg-edited { font-size: 0.72rem; color: #e2e8f0; margin-left: 5px; font-style: italic; }
     .msg-reactions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
     .react-chip {
-      border: 1px solid rgba(255,255,255,0.22); background: rgba(15,23,42,0.72);
+      border: 1px solid rgba(255,255,255,0.35); background: rgba(15,23,42,0.72);
       color: #f8fafc; border-radius: 999px; padding: 1px 7px; font-size: 11px; cursor: pointer;
     }
     .msg-footer {
       display: flex; align-items: center; justify-content: flex-end; gap: 6px;
       margin-top: 6px; font-size: 11px; line-height: 1.2; flex-wrap: wrap;
     }
-    .msg-ttl { color: #fde68a; opacity: 0.95; font-variant-numeric: tabular-nums; }
-    .msg-time { color: #f1f5f9; opacity: 0.9; font-variant-numeric: tabular-nums; }
+    .msg-ttl { color: #fde68a; opacity: 0.95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .msg-time { color: #ffffff; opacity: 0.95; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
 
     /* വെള്ള ഓവൽ ബാഡ്ജിൽ പച്ച ഡബിൾ ടിക്ക് (✓✓ Seen) */
     .msg-receipt {
-      display: inline-flex; align-items: center; gap: 3px; font-weight: 700; line-height: 1;
+      display: inline-flex; align-items: center; gap: 3px; font-weight: 700; line-height: 1; white-space: nowrap;
     }
-    .msg-receipt.sent { color: #F8FAFC; opacity: 0.9; }
+    .msg-receipt.sent { color: #FFFFFF; opacity: 0.92; }
     .msg-receipt.seen {
       background: #ffffff;
       color: #16a34a !important;
@@ -360,24 +368,26 @@
           <button id="signInBtn" class="btn-primary" type="submit">Sign In</button>
           <div id="loginErr" role="alert"></div>
         </form>
-        <div class="footer-note">Build v4.4 • 5m Seen Expiry • Mob No: 6000085522</div>
+        <div class="footer-note">Build v4.5 • 5m Seen Expiry • Mob No: 6000085522</div>
       </div>
     </section>
 
     <section id="chatScreen" class="screen">
       <div class="topbar">
-        <div class="peer-info">
-          <div class="peer-name" id="peerTitle">AB Connect</div>
-          <div class="peer-sub">
-            <span class="presence-dot" id="presenceDot"></span>
-            <span id="userSub">Ready</span>
+        <div class="topbar-row">
+          <div class="peer-info">
+            <div class="peer-name" id="peerTitle">AB Connect</div>
+          </div>
+          <div class="top-btns">
+            <button id="voiceBtn" class="pill-btn pill-call" type="button">Call</button>
+            <button id="videoBtn" class="pill-btn pill-video" type="button">Video</button>
+            <button id="clearChatBtn" class="pill-btn" type="button">Clear</button>
+            <button id="signOutBtn" class="pill-btn" type="button">Exit</button>
           </div>
         </div>
-        <div class="top-btns">
-          <button id="voiceBtn" class="pill-btn pill-call" type="button">Call</button>
-          <button id="videoBtn" class="pill-btn pill-video" type="button">Video</button>
-          <button id="clearChatBtn" class="pill-btn" type="button">Clear</button>
-          <button id="signOutBtn" class="pill-btn" type="button">Exit</button>
+        <div class="peer-sub">
+          <span class="presence-dot" id="presenceDot"></span>
+          <span id="userSub">Ready</span>
         </div>
       </div>
 
